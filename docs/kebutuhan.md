@@ -1,10 +1,6 @@
 \# Kebutuhan Sistem
 
-
-
 \## Matriks Role x Aksi
-
-
 
 | Aksi | Admin | PM | Developer | Client |
 
@@ -14,7 +10,7 @@
 
 | Tambah anggota proyek | Ya | Ya,hanya di proyek yang dia kelola | Tidak | Tidak |
 
-| Lihat proyek | Ya,semua | Ya,Proyek yang ia ikuti | Ya,proyek yang ia ikuti | Ya,hanya proyek miliknya | 
+| Lihat proyek | Ya,semua | Ya,Proyek yang ia ikuti | Ya,proyek yang ia ikuti | Ya,hanya proyek miliknya |
 
 | Buat dan assign task | Ya | Ya,di proyeknya | Tidak | Tidak |
 
@@ -24,15 +20,9 @@
 
 | Lihat audit log | Ya,semua | Ya,proyek yang ia kelola | Tidak | Tidak |
 
-
-
 \## Alur Status Task
 
-
-
 Status yang ada: To Do, In Progress, In Review, Approved, Revision.
-
-
 
 | Dari | Ke | Siapa yang boleh | Syarat |
 
@@ -48,11 +38,7 @@ Status yang ada: To Do, In Progress, In Review, Approved, Revision.
 
 | Revision | In Progress | Developer yang di-assign | - |
 
-
-
 Aturan penting:
-
-
 
 \- Approved adalah status akhir. Tidak ada perpindahan keluar dari Approved.
 
@@ -60,11 +46,6 @@ Aturan penting:
 
 \- Contoh yang ditolak: To Do langsung ke Approved, dan Approved kembali ke In Progress.
 
-
-
 \## Task yang Sudah Approved
 
-
-
 Task yang sudah Approved tidak bisa dibuka kembali. Kalau ada kesalahan, buat task baru. Alasannya: menjaga riwayat keputusan klien tetap utuh.
-

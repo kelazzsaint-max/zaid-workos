@@ -7,15 +7,15 @@
 
 ## Kode Balasan
 
-| Kode | Arti |
-|---|---|
-| 200 | Berhasil |
-| 400 | Isi permintaan tidak lengkap atau salah bentuk |
-| 401 | Belum login |
-| 403 | Sudah login, tapi role tidak boleh melakukan aksi ini |
-| 404 | Tidak ditemukan, juga dipakai untuk data milik pihak lain |
-| 409 | Update bentrok, version sudah berubah (tantangan A2) |
-| 422 | Dimengerti tapi tidak sah, misalnya perpindahan status yang salah atau alasan revisi kosong |
+| Kode | Arti                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------- |
+| 200  | Berhasil                                                                                    |
+| 400  | Isi permintaan tidak lengkap atau salah bentuk                                              |
+| 401  | Belum login                                                                                 |
+| 403  | Sudah login, tapi role tidak boleh melakukan aksi ini                                       |
+| 404  | Tidak ditemukan, juga dipakai untuk data milik pihak lain                                   |
+| 409  | Update bentrok, version sudah berubah (tantangan A2)                                        |
+| 422  | Dimengerti tapi tidak sah, misalnya perpindahan status yang salah atau alasan revisi kosong |
 
 ## Urutan Pemeriksaan di Server
 
@@ -28,56 +28,56 @@
 
 ## Autentikasi
 
-| Method dan alamat | Siapa boleh | Fungsi |
-|---|---|---|
-| POST /api/auth/login | Siapa saja | Masuk dengan email dan password |
-| POST /api/auth/logout | Yang sudah login | Keluar |
-| GET /api/auth/me | Yang sudah login | Lihat data diri sendiri |
+| Method dan alamat     | Siapa boleh      | Fungsi                          |
+| --------------------- | ---------------- | ------------------------------- |
+| POST /api/auth/login  | Siapa saja       | Masuk dengan email dan password |
+| POST /api/auth/logout | Yang sudah login | Keluar                          |
+| GET /api/auth/me      | Yang sudah login | Lihat data diri sendiri         |
 
 ## Proyek
 
-| Method dan alamat | Siapa boleh | Fungsi |
-|---|---|---|
-| GET /api/projects | Yang sudah login | Daftar proyek yang berhak dilihat |
-| POST /api/projects | Admin, PM | Buat proyek |
-| GET /api/projects/:id | Anggota proyek, atau Client pemilik | Detail satu proyek |
-| POST /api/projects/:id/members | Admin, PM pengelola proyek itu | Tambah anggota |
+| Method dan alamat              | Siapa boleh                         | Fungsi                            |
+| ------------------------------ | ----------------------------------- | --------------------------------- |
+| GET /api/projects              | Yang sudah login                    | Daftar proyek yang berhak dilihat |
+| POST /api/projects             | Admin, PM                           | Buat proyek                       |
+| GET /api/projects/:id          | Anggota proyek, atau Client pemilik | Detail satu proyek                |
+| POST /api/projects/:id/members | Admin, PM pengelola proyek itu      | Tambah anggota                    |
 
 ## Task
 
-| Method dan alamat | Siapa boleh | Fungsi |
-|---|---|---|
-| GET /api/projects/:id/tasks | Anggota proyek, atau Client pemilik | Daftar task satu proyek |
-| POST /api/projects/:id/tasks | Admin, PM pengelola proyek itu | Buat dan assign task |
-| GET /api/tasks/:id | Anggota proyek, atau Client pemilik | Detail satu task |
-| PATCH /api/tasks/:id/status | Developer yang di-assign | Pindah status (To Do, In Progress, In Review, Revision ke In Progress) |
-| POST /api/tasks/:id/comments | Anggota proyek, atau Client pemilik | Tulis komentar |
+| Method dan alamat            | Siapa boleh                         | Fungsi                                                                 |
+| ---------------------------- | ----------------------------------- | ---------------------------------------------------------------------- |
+| GET /api/projects/:id/tasks  | Anggota proyek, atau Client pemilik | Daftar task satu proyek                                                |
+| POST /api/projects/:id/tasks | Admin, PM pengelola proyek itu      | Buat dan assign task                                                   |
+| GET /api/tasks/:id           | Anggota proyek, atau Client pemilik | Detail satu task                                                       |
+| PATCH /api/tasks/:id/status  | Developer yang di-assign            | Pindah status (To Do, In Progress, In Review, Revision ke In Progress) |
+| POST /api/tasks/:id/comments | Anggota proyek, atau Client pemilik | Tulis komentar                                                         |
 
 Isi permintaan PATCH /api/tasks/:id/status:
 
 ```json
 {
-  "toStatus": "In Review",
-  "version": 3
+	"toStatus": "In Review",
+	"version": 3
 }
 ```
 
 ## Review Klien
 
-| Method dan alamat | Siapa boleh | Fungsi |
-|---|---|---|
-| POST /api/tasks/:id/approve | Client pemilik proyek | Setujui task, hanya dari In Review |
-| POST /api/tasks/:id/request-revision | Client pemilik proyek | Minta revisi, reason wajib diisi |
-| GET /api/tasks/:id/approvals | Anggota proyek, atau Client pemilik | Riwayat semua keputusan task |
+| Method dan alamat                    | Siapa boleh                         | Fungsi                             |
+| ------------------------------------ | ----------------------------------- | ---------------------------------- |
+| POST /api/tasks/:id/approve          | Client pemilik proyek               | Setujui task, hanya dari In Review |
+| POST /api/tasks/:id/request-revision | Client pemilik proyek               | Minta revisi, reason wajib diisi   |
+| GET /api/tasks/:id/approvals         | Anggota proyek, atau Client pemilik | Riwayat semua keputusan task       |
 
 ## Notifikasi, Audit Log, Dashboard
 
-| Method dan alamat | Siapa boleh | Fungsi |
-|---|---|---|
-| GET /api/notifications | Yang sudah login | Notifikasi milik sendiri |
-| PATCH /api/notifications/:id/read | Pemilik notifikasi | Tandai sudah dibaca |
-| GET /api/projects/:id/activity | Admin, PM pengelola proyek itu | Audit log satu proyek |
-| GET /api/dashboard | Yang sudah login | Progres, task terlambat, pekerjaan aktif sesuai hak akses |
+| Method dan alamat                 | Siapa boleh                    | Fungsi                                                    |
+| --------------------------------- | ------------------------------ | --------------------------------------------------------- |
+| GET /api/notifications            | Yang sudah login               | Notifikasi milik sendiri                                  |
+| PATCH /api/notifications/:id/read | Pemilik notifikasi             | Tandai sudah dibaca                                       |
+| GET /api/projects/:id/activity    | Admin, PM pengelola proyek itu | Audit log satu proyek                                     |
+| GET /api/dashboard                | Yang sudah login               | Progres, task terlambat, pekerjaan aktif sesuai hak akses |
 
 ## Catatan Desain
 
