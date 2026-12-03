@@ -1,24 +1,5 @@
 import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-export const task = sqliteTable('task', {
-	id: integer('id').primaryKey({ autoIncrement: true }),
-	projectId: integer('project_id')
-		.references(() => project.id)
-		.notNull(),
-	milestoneId: integer('milestone_id').references(() => milestone.id),
-	title: text('title').notNull(),
-	description: text('description'),
-	status: text('status', {
-		enum: ['To Do', 'In Progress', 'In Review', 'Approved', 'Revision']
-	})
-		.notNull()
-		.default('To Do'),
-	priority: text('priority', { enum: ['Rendah', 'Sedang', 'Tinggi'] })
-		.notNull()
-		.default('Sedang'),
-	assigneeId: integer('assignee_id').references(() => user.id),
-	dueDate: text('due_date'),
-	version: integer('version').notNull().default(1)
-});
+
 export const client = sqliteTable('client', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	name: text('name').notNull()
@@ -67,3 +48,78 @@ export const projectMember = sqliteTable(
 	},
 	(table) => [primaryKey({ columns: [table.userId, table.projectId] })]
 );
+
+export const task = sqliteTable('task', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	projectId: integer('project_id')
+		.references(() => project.id)
+		.notNull(),
+	milestoneId: integer('milestone_id').references(() => milestone.id),
+	title: text('title').notNull(),
+	description: text('description'),
+	status: text('status', {
+		enum: ['To Do', 'In Progress', 'In Review', 'Approved', 'Revision']
+	})
+		.notNull()
+		.default('To Do'),
+	priority: text('priority', { enum: ['Rendah', 'Sedang', 'Tinggi'] })
+		.notNull()
+		.default('Sedang'),
+	assigneeId: integer('assignee_id').references(() => user.id),
+	dueDate: text('due_date'),
+	version: integer('version').notNull().default(1)
+});
+
+export const comment = sqliteTable('comment', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	taskId: integer('task_id')
+		.references(() => task.id)
+		.notNull(),
+	userId: integer('user_id')
+		.references(() => user.id)
+		.notNull(),
+	body: text('body').notNull(),
+	createdAt: text('created_at').notNull()
+});
+
+export const approval = sqliteTable('approval', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	taskId: integer('task_id')
+		.references(() => task.id)
+		.notNull(),
+	projectId: integer('project_id')
+		.references(() => project.id)
+		.notNull(),
+	clientUserId: integer('client_user_id')
+		.references(() => user.id)
+		.notNull(),
+	decision: text('decision', { enum: ['Approved', 'Revision'] }).notNull(),
+	reason: text('reason'),
+	createdAt: text('created_at').notNull()
+});
+
+export const activityLog = sqliteTable('activity_log', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	actorId: integer('actor_id')
+		.references(() => user.id)
+		.notNull(),
+	action: text('action').notNull(),
+	entityType: text('entity_type').notNull(),
+	entityId: integer('entity_id').notNull(),
+	projectId: integer('project_id')
+		.references(() => project.id)
+		.notNull(),
+	before: text('before'),
+	after: text('after'),
+	createdAt: text('created_at').notNull()
+});
+
+export const notification = sqliteTable('notification', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	userId: integer('user_id')
+		.references(() => user.id)
+		.notNull(),
+	message: text('message').notNull(),
+	isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
+	createdAt: text('created_at').notNull()
+});
