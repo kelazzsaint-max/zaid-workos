@@ -1,13 +1,24 @@
-import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-
+import { integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 export const task = sqliteTable('task', {
-	id: text('id')
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	projectId: integer('project_id')
+		.references(() => project.id)
+		.notNull(),
+	milestoneId: integer('milestone_id').references(() => milestone.id),
 	title: text('title').notNull(),
-	priority: integer('priority').notNull().default(1)
+	description: text('description'),
+	status: text('status', {
+		enum: ['To Do', 'In Progress', 'In Review', 'Approved', 'Revision']
+	})
+		.notNull()
+		.default('To Do'),
+	priority: text('priority', { enum: ['Rendah', 'Sedang', 'Tinggi'] })
+		.notNull()
+		.default('Sedang'),
+	assigneeId: integer('assignee_id').references(() => user.id),
+	dueDate: text('due_date'),
+	version: integer('version').notNull().default(1)
 });
-
 export const client = sqliteTable('client', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	name: text('name').notNull()
@@ -33,3 +44,26 @@ export const project = sqliteTable('project', {
 		.references(() => user.id)
 		.notNull()
 });
+
+export const milestone = sqliteTable('milestone', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	projectId: integer('project_id')
+		.references(() => project.id)
+		.notNull(),
+	title: text('title').notNull(),
+	dueDate: text('due_date')
+});
+
+export const projectMember = sqliteTable(
+	'project_member',
+	{
+		userId: integer('user_id')
+			.references(() => user.id)
+			.notNull(),
+		projectId: integer('project_id')
+			.references(() => project.id)
+			.notNull(),
+		joinedAt: text('joined_at').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.projectId] })]
+);
