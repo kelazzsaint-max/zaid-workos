@@ -22,7 +22,8 @@
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
-		"db:studio": "drizzle-kit studio"
+		"db:studio": "drizzle-kit studio",
+		"db:seed": "node scripts/seed.ts && wrangler d1 execute zaid-workos-db --local --file=.wrangler/seed.sql"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
