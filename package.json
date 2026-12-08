@@ -23,9 +23,11 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
-		"db:seed": "node scripts/seed.ts && wrangler d1 execute zaid-workos-db --local --file=.wrangler/seed.sql"
+		"db:seed": "node scripts/seed.ts && wrangler d1 execute zaid-workos-db --local --file=.wrangler/seed.sql",
+		"test:d1": "vitest run --config vitest.d1.config.ts"
 	},
 	"devDependencies": {
+		"@cloudflare/vitest-plugin": "^1.10.3",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-cloudflare": "^8.0.2",
 		"@sveltejs/kit": "^3.2.0",
