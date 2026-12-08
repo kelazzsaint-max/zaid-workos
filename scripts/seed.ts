@@ -59,9 +59,14 @@ const proyek = [
 const klienProyek: Record<number, number> = { 1: 5, 2: 5, 3: 6, 4: 6 };
 
 const anggota = [
-	[2, 1], [2, 2], [2, 3], [2, 4],
-	[3, 1], [3, 2],
-	[4, 3], [4, 4]
+	[2, 1],
+	[2, 2],
+	[2, 3],
+	[2, 4],
+	[3, 1],
+	[3, 2],
+	[4, 3],
+	[4, 4]
 ];
 
 const milestone = [
@@ -72,21 +77,126 @@ const milestone = [
 ];
 
 const tugas = [
-	{ id: 1, projectId: 1, milestoneId: 1, title: 'Buat halaman beranda', assigneeId: 3, jalur: ['To Do', 'In Progress', 'In Review', 'Approved'] },
-	{ id: 2, projectId: 1, milestoneId: 1, title: 'Desain katalog produk', assigneeId: 3, jalur: ['To Do', 'In Progress', 'In Review'] },
-	{ id: 3, projectId: 1, milestoneId: 2, title: 'Integrasi formulir pesanan', assigneeId: 3, jalur: ['To Do', 'In Progress'] },
-	{ id: 4, projectId: 1, milestoneId: 2, title: 'Pengujian di ponsel', assigneeId: null, jalur: ['To Do'] },
-	{ id: 5, projectId: 2, milestoneId: null, title: 'Rancang alur pemesanan', assigneeId: 3, jalur: ['To Do', 'In Progress'] },
-	{ id: 6, projectId: 2, milestoneId: null, title: 'Buat halaman keranjang', assigneeId: 3, jalur: ['To Do'] },
-	{ id: 7, projectId: 2, milestoneId: null, title: 'Perbaiki warna tombol', assigneeId: 3, jalur: ['To Do', 'In Progress', 'In Review', 'Revision'] },
-	{ id: 8, projectId: 3, milestoneId: 3, title: 'Buat halaman menu', assigneeId: 4, jalur: ['To Do', 'In Progress', 'In Review', 'Approved'] },
-	{ id: 9, projectId: 3, milestoneId: 3, title: 'Desain halaman reservasi', assigneeId: 4, jalur: ['To Do', 'In Progress', 'In Review'] },
-	{ id: 10, projectId: 3, milestoneId: 4, title: 'Pasang peta lokasi', assigneeId: 4, jalur: ['To Do', 'In Progress'] },
-	{ id: 11, projectId: 3, milestoneId: 4, title: 'Tulis konten tentang kami', assigneeId: null, jalur: ['To Do'] },
-	{ id: 12, projectId: 3, milestoneId: 4, title: 'Optimasi kecepatan', assigneeId: 4, jalur: ['To Do', 'In Progress', 'In Review', 'Revision'] },
-	{ id: 13, projectId: 4, milestoneId: null, title: 'Rancang database kasir', assigneeId: 4, jalur: ['To Do', 'In Progress'] },
-	{ id: 14, projectId: 4, milestoneId: null, title: 'Buat halaman laporan harian', assigneeId: 4, jalur: ['To Do'] },
-	{ id: 15, projectId: 4, milestoneId: null, title: 'Siapkan login kasir', assigneeId: 4, jalur: ['To Do', 'In Progress', 'In Review'] }
+	{
+		id: 1,
+		projectId: 1,
+		milestoneId: 1,
+		title: 'Buat halaman beranda',
+		assigneeId: 3,
+		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
+	},
+	{
+		id: 2,
+		projectId: 1,
+		milestoneId: 1,
+		title: 'Desain katalog produk',
+		assigneeId: 3,
+		jalur: ['To Do', 'In Progress', 'In Review']
+	},
+	{
+		id: 3,
+		projectId: 1,
+		milestoneId: 2,
+		title: 'Integrasi formulir pesanan',
+		assigneeId: 3,
+		jalur: ['To Do', 'In Progress']
+	},
+	{
+		id: 4,
+		projectId: 1,
+		milestoneId: 2,
+		title: 'Pengujian di ponsel',
+		assigneeId: null,
+		jalur: ['To Do']
+	},
+	{
+		id: 5,
+		projectId: 2,
+		milestoneId: null,
+		title: 'Rancang alur pemesanan',
+		assigneeId: 3,
+		jalur: ['To Do', 'In Progress']
+	},
+	{
+		id: 6,
+		projectId: 2,
+		milestoneId: null,
+		title: 'Buat halaman keranjang',
+		assigneeId: 3,
+		jalur: ['To Do']
+	},
+	{
+		id: 7,
+		projectId: 2,
+		milestoneId: null,
+		title: 'Perbaiki warna tombol',
+		assigneeId: 3,
+		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
+	},
+	{
+		id: 8,
+		projectId: 3,
+		milestoneId: 3,
+		title: 'Buat halaman menu',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
+	},
+	{
+		id: 9,
+		projectId: 3,
+		milestoneId: 3,
+		title: 'Desain halaman reservasi',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress', 'In Review']
+	},
+	{
+		id: 10,
+		projectId: 3,
+		milestoneId: 4,
+		title: 'Pasang peta lokasi',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress']
+	},
+	{
+		id: 11,
+		projectId: 3,
+		milestoneId: 4,
+		title: 'Tulis konten tentang kami',
+		assigneeId: null,
+		jalur: ['To Do']
+	},
+	{
+		id: 12,
+		projectId: 3,
+		milestoneId: 4,
+		title: 'Optimasi kecepatan',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
+	},
+	{
+		id: 13,
+		projectId: 4,
+		milestoneId: null,
+		title: 'Rancang database kasir',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress']
+	},
+	{
+		id: 14,
+		projectId: 4,
+		milestoneId: null,
+		title: 'Buat halaman laporan harian',
+		assigneeId: 4,
+		jalur: ['To Do']
+	},
+	{
+		id: 15,
+		projectId: 4,
+		milestoneId: null,
+		title: 'Siapkan login kasir',
+		assigneeId: 4,
+		jalur: ['To Do', 'In Progress', 'In Review']
+	}
 ];
 
 const alasanRevisi: Record<number, string> = {
@@ -152,8 +262,16 @@ const notifikasi = [
 ];
 
 const hapus = [
-	'notification', 'activity_log', 'approval', 'comment', 'task',
-	'project_member', 'milestone', 'project', 'user', 'client'
+	'notification',
+	'activity_log',
+	'approval',
+	'comment',
+	'task',
+	'project_member',
+	'milestone',
+	'project',
+	'user',
+	'client'
 ].map((tabel) => `DELETE FROM ${tabel};`);
 
 const sql = [
@@ -165,11 +283,26 @@ const sql = [
 		['id', 'name', 'client_id', 'deadline', 'created_by'],
 		proyek.map((p) => [p.id, p.name, p.clientId, p.deadline, 2])
 	),
-	...insert('project_member', ['user_id', 'project_id', 'joined_at'], anggota.map((a) => [...a, waktu(0)])),
+	...insert(
+		'project_member',
+		['user_id', 'project_id', 'joined_at'],
+		anggota.map((a) => [...a, waktu(0)])
+	),
 	...insert('milestone', ['id', 'project_id', 'title', 'due_date'], milestone),
 	...insert(
 		'task',
-		['id', 'project_id', 'milestone_id', 'title', 'description', 'status', 'priority', 'assignee_id', 'due_date', 'version'],
+		[
+			'id',
+			'project_id',
+			'milestone_id',
+			'title',
+			'description',
+			'status',
+			'priority',
+			'assignee_id',
+			'due_date',
+			'version'
+		],
 		barisTugas
 	),
 	...insert('comment', ['id', 'task_id', 'user_id', 'body', 'created_at'], komentar),
@@ -180,7 +313,17 @@ const sql = [
 	),
 	...insert(
 		'activity_log',
-		['id', 'actor_id', 'action', 'entity_type', 'entity_id', 'project_id', 'before', 'after', 'created_at'],
+		[
+			'id',
+			'actor_id',
+			'action',
+			'entity_type',
+			'entity_id',
+			'project_id',
+			'before',
+			'after',
+			'created_at'
+		],
 		log
 	),
 	...insert('notification', ['id', 'user_id', 'message', 'is_read', 'created_at'], notifikasi)

@@ -15,7 +15,7 @@ export async function PATCH({ params, request, locals }) {
 		return json({ pesan: 'Task tidak ditemukan' }, { status: 404 });
 	}
 
-	const body = await request.json() as { toStatus?: unknown; version?: unknown };
+	const body = (await request.json()) as { toStatus?: unknown; version?: unknown };
 	const toStatus = String(body.toStatus);
 	const version = body.version;
 

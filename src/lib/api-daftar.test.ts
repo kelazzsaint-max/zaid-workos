@@ -15,7 +15,7 @@ describe('GET /api/tasks (tantangan A1)', () => {
 
 	it('Client2 hanya melihat task proyek klien-nya', async () => {
 		const res = await daftar(users[4]);
-		const data = await res.json() as { projectId: number }[];
+		const data = (await res.json()) as { projectId: number }[];
 
 		expect(data.length).toBeGreaterThan(0);
 		expect(data.every((t: any) => t.projectId === 2)).toBe(true);
@@ -23,7 +23,7 @@ describe('GET /api/tasks (tantangan A1)', () => {
 
 	it('Budi hanya melihat task proyek yang ia ikuti', async () => {
 		const res = await daftar(users[2]);
-		const data = await res.json() as { projectId: number }[];
+		const data = (await res.json()) as { projectId: number }[];
 
 		expect(data.length).toBeGreaterThan(0);
 		expect(data.every((t: any) => t.projectId === 1)).toBe(true);

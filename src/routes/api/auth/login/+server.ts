@@ -3,7 +3,7 @@ import { users } from '#lib/users.ts';
 import { sessions } from '#lib/sessions.ts';
 
 export async function POST({ request, cookies }) {
-	const body = await request.json() as { email?: unknown; password?: unknown };
+	const body = (await request.json()) as { email?: unknown; password?: unknown };
 	const user = users.find((u) => u.email === body.email && u.password === body.password);
 
 	if (!user) {
