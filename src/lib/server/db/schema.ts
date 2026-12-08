@@ -123,3 +123,12 @@ export const notification = sqliteTable('notification', {
 	isRead: integer('is_read', { mode: 'boolean' }).notNull().default(false),
 	createdAt: text('created_at').notNull()
 });
+
+export const session = sqliteTable('session', {
+	id: text('id').primaryKey(),
+	userId: integer('user_id')
+		.references(() => user.id)
+		.notNull(),
+	createdAt: text('created_at').notNull(),
+	expiresAt: text('expires_at').notNull()
+});
