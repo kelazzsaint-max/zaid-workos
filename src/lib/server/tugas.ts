@@ -49,3 +49,13 @@ export function logProyek(db: Db, projectId: number) {
 		.where(eq(activityLog.projectId, projectId))
 		.orderBy(asc(activityLog.id));
 }
+
+export async function bacaLog(db: Db, user: Pengguna, projectId: number) {
+	if (!(await punyaAkses(db, user, projectId))) {
+		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
+	}
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { pesan: 'Role tidak boleh melihat audit log' } };
+	}
+	return { status: 200, body: await logProyek(db, projectId) };
+}

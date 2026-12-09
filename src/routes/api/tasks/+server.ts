@@ -1,14 +1,12 @@
 import { json } from '@sveltejs/kit';
-import { tasks } from '#lib/data.ts';
-import { punyaAkses } from '#lib/akses.ts';
+import { env } from 'cloudflare:workers';
+import { getDb } from '#lib/server/db/index.ts';
+import { daftarTugas } from '#lib/server/tugas.ts';
 
-export function GET({ locals }) {
+export async function GET({ locals }) {
 	if (!locals.user) {
 		return json({ pesan: 'Belum login' }, { status: 401 });
 	}
 
-	const user = locals.user;
-	const boleh = tasks.filter((t) => punyaAkses(user, t.projectId));
-
-	return json(boleh);
+	return json(await daftarTugas(getDb(env.DB), locals.user));
 }

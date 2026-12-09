@@ -262,6 +262,7 @@ const notifikasi = [
 ];
 
 const hapus = [
+	'session',
 	'notification',
 	'activity_log',
 	'approval',

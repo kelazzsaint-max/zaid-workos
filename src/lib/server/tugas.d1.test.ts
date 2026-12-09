@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, project, projectMember, task, user } from './db/schema.ts';
-import { ambilTugas, daftarTugas, logProyek } from './tugas.ts';
+import { ambilTugas, bacaLog, daftarTugas, logProyek } from './tugas.ts';
 
 const db = getDb(env.DB);
 
@@ -11,6 +11,7 @@ const dev = { id: 3, role: 'Developer', clientId: null };
 const devLain = { id: 6, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
+const pm = { id: 2, role: 'PM', clientId: null };
 
 beforeEach(async () => {
 	await db.delete(activityLog);
@@ -132,5 +133,26 @@ describe('log aktivitas proyek (database)', () => {
 		const hasil = await logProyek(db, 1);
 
 		expect(hasil.map((l) => l.id)).toEqual([1, 2]);
+	});
+});
+
+describe('akses log aktivitas (tantangan A4)', () => {
+	it('PM anggota proyek boleh dan mendapat log proyeknya', async () => {
+		const hasil = await bacaLog(db, pm, 1);
+
+		expect(hasil.status).toBe(200);
+		expect(Array.isArray(hasil.body) && hasil.body.length).toBe(2);
+	});
+
+	it('Developer anggota proyek ditolak karena rolenya', async () => {
+		expect((await bacaLog(db, dev, 1)).status).toBe(403);
+	});
+
+	it('Client dari klien lain mendapat 404, bukan 403', async () => {
+		expect((await bacaLog(db, client2, 1)).status).toBe(404);
+	});
+
+	it('proyek yang tidak ada mendapat 404', async () => {
+		expect((await bacaLog(db, admin, 99)).status).toBe(404);
 	});
 });
