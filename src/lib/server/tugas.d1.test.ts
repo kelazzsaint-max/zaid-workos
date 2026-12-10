@@ -1,8 +1,8 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
-import { activityLog, client, project, projectMember, task, user } from './db/schema.ts';
-import { ambilTugas, bacaLog, daftarTugas, logProyek } from './tugas.ts';
+import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
+import { ambilTugas, bacaLog, daftarTugas, logProyek, riwayatKeputusan } from './tugas.ts';
 
 const db = getDb(env.DB);
 
@@ -14,6 +14,7 @@ const client2 = { id: 5, role: 'Client', clientId: 2 };
 const pm = { id: 2, role: 'PM', clientId: null };
 
 beforeEach(async () => {
+	await db.delete(approval);
 	await db.delete(activityLog);
 	await db.delete(task);
 	await db.delete(projectMember);
@@ -154,5 +155,45 @@ describe('akses log aktivitas (tantangan A4)', () => {
 
 	it('proyek yang tidak ada mendapat 404', async () => {
 		expect((await bacaLog(db, admin, 99)).status).toBe(404);
+	});
+});
+
+describe('riwayat keputusan klien (database)', () => {
+	beforeEach(async () => {
+		await db.insert(approval).values([
+			{
+				id: 1,
+				taskId: 1,
+				projectId: 1,
+				clientUserId: 4,
+				decision: 'Revision',
+				reason: 'Perbaiki warna',
+				createdAt: '2026-12-02T00:00:00.000Z'
+			},
+			{
+				id: 2,
+				taskId: 1,
+				projectId: 1,
+				clientUserId: 4,
+				decision: 'Approved',
+				reason: null,
+				createdAt: '2026-12-03T00:00:00.000Z'
+			}
+		]);
+	});
+
+	it('Client pemilik melihat riwayat berurutan, revisi lalu persetujuan', async () => {
+		const hasil = await riwayatKeputusan(db, client1, 1);
+
+		expect(hasil?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
+		expect(hasil?.[0].reason).toBe('Perbaiki warna');
+	});
+
+	it('Client dari klien lain mendapat null (jadi 404)', async () => {
+		expect(await riwayatKeputusan(db, client2, 1)).toBeNull();
+	});
+
+	it('task yang tidak ada mendapat null', async () => {
+		expect(await riwayatKeputusan(db, admin, 99)).toBeNull();
 	});
 });

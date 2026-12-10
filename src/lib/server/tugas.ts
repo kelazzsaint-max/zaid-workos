@@ -1,6 +1,6 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
-import { activityLog, project, projectMember, task } from './db/schema.ts';
+import { activityLog, approval, project, projectMember, task } from './db/schema.ts';
 import { punyaAkses } from './akses-db.ts';
 
 type Db = ReturnType<typeof getDb>;
@@ -58,4 +58,11 @@ export async function bacaLog(db: Db, user: Pengguna, projectId: number) {
 		return { status: 403, body: { pesan: 'Role tidak boleh melihat audit log' } };
 	}
 	return { status: 200, body: await logProyek(db, projectId) };
+}
+
+export async function riwayatKeputusan(db: Db, user: Pengguna, taskId: number) {
+	const t = await ambilTugas(db, user, taskId);
+	if (!t) return null;
+
+	return db.select().from(approval).where(eq(approval.taskId, taskId)).orderBy(asc(approval.id));
 }
