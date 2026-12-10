@@ -1,0 +1,119 @@
+import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getDb } from './db/index.ts';
+import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
+import { logProyek } from './tugas.ts';
+import { putuskan } from './review-db.ts';
+
+const db = getDb(env.DB);
+
+const dev = { id: 3, role: 'Developer', clientId: null };
+const client1 = { id: 4, role: 'Client', clientId: 1 };
+const client2 = { id: 5, role: 'Client', clientId: 2 };
+
+async function ambil(id: number) {
+	const [t] = await db.select().from(task).where(eq(task.id, id));
+	return t;
+}
+
+async function keputusan(taskId: number) {
+	return db.select().from(approval).where(eq(approval.taskId, taskId));
+}
+
+beforeEach(async () => {
+	await db.delete(approval);
+	await db.delete(activityLog);
+	await db.delete(task);
+	await db.delete(projectMember);
+	await db.delete(project);
+	await db.delete(user);
+	await db.delete(client);
+
+	await db.insert(client).values([
+		{ id: 1, name: 'Klien Satu' },
+		{ id: 2, name: 'Klien Dua' }
+	]);
+	await db.insert(user).values([
+		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
+		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
+		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 }
+	]);
+	await db
+		.insert(project)
+		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+	await db.insert(projectMember).values([
+		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
+		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
+	]);
+	await db.insert(task).values([
+		{ id: 1, projectId: 1, title: 'Task 1', status: 'To Do', assigneeId: 3 },
+		{ id: 2, projectId: 1, title: 'Task 2', status: 'In Review', assigneeId: 3 }
+	]);
+});
+
+describe('review klien (database)', () => {
+	it('Client pemilik bisa approve: status, versi, keputusan, dan log tercatat', async () => {
+		const hasil = await putuskan(env.DB, client1, 2, 'Approved', 1, null);
+		const t = await ambil(2);
+		const riwayat = await keputusan(2);
+		const log = await logProyek(db, 1);
+
+		expect(hasil.status).toBe(200);
+		expect(t.status).toBe('Approved');
+		expect(t.version).toBe(2);
+		expect(riwayat.length).toBe(1);
+		expect(riwayat[0].decision).toBe('Approved');
+		expect(riwayat[0].clientUserId).toBe(4);
+		expect(log.length).toBe(1);
+		expect(log[0].after).toBe('Approved');
+	});
+
+	it('minta revisi dengan alasan: alasan tersimpan di riwayat', async () => {
+		const hasil = await putuskan(env.DB, client1, 2, 'Revision', 1, 'Warna logo kurang sesuai');
+		const riwayat = await keputusan(2);
+
+		expect(hasil.status).toBe(200);
+		expect((await ambil(2)).status).toBe('Revision');
+		expect(riwayat[0].reason).toBe('Warna logo kurang sesuai');
+	});
+
+	it('minta revisi tanpa alasan ditolak 422 dan tidak mengubah apa pun', async () => {
+		const hasil = await putuskan(env.DB, client1, 2, 'Revision', 1, '   ');
+
+		expect(hasil.status).toBe(422);
+		expect((await ambil(2)).status).toBe('In Review');
+		expect((await keputusan(2)).length).toBe(0);
+	});
+
+	it('Developer tidak boleh memutuskan (403)', async () => {
+		expect((await putuskan(env.DB, dev, 2, 'Approved', 1, null)).status).toBe(403);
+	});
+
+	it('Client dari klien lain mendapat 404', async () => {
+		expect((await putuskan(env.DB, client2, 2, 'Approved', 1, null)).status).toBe(404);
+	});
+
+	it('task yang bukan In Review ditolak 422', async () => {
+		expect((await putuskan(env.DB, client1, 1, 'Approved', 1, null)).status).toBe(422);
+	});
+
+	it('version usang ditolak 409 dan tidak menambah keputusan', async () => {
+		const hasil = await putuskan(env.DB, client1, 2, 'Approved', 99, null);
+
+		expect(hasil.status).toBe(409);
+		expect((await keputusan(2)).length).toBe(0);
+	});
+
+	it('dua keputusan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
+		const hasil = await Promise.all([
+			putuskan(env.DB, client1, 2, 'Approved', 1, null),
+			putuskan(env.DB, client1, 2, 'Revision', 1, 'Perlu perbaikan')
+		]);
+
+		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
+		expect((await keputusan(2)).length).toBe(1);
+		expect((await logProyek(db, 1)).length).toBe(1);
+	});
+});
