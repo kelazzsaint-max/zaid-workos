@@ -1,0 +1,114 @@
+import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getDb } from './db/index.ts';
+import { activityLog, client, project, projectMember, task, user } from './db/schema.ts';
+import { logProyek } from './tugas.ts';
+import { ubahStatus } from './ubah-status.ts';
+
+const db = getDb(env.DB);
+
+const dev = { id: 3, role: 'Developer', clientId: null };
+const devLain = { id: 6, role: 'Developer', clientId: null };
+const client2 = { id: 5, role: 'Client', clientId: 2 };
+
+async function ambil(id: number) {
+	const [t] = await db.select().from(task).where(eq(task.id, id));
+	return t;
+}
+
+beforeEach(async () => {
+	await db.delete(activityLog);
+	await db.delete(task);
+	await db.delete(projectMember);
+	await db.delete(project);
+	await db.delete(user);
+	await db.delete(client);
+
+	await db.insert(client).values([
+		{ id: 1, name: 'Klien Satu' },
+		{ id: 2, name: 'Klien Dua' }
+	]);
+	await db.insert(user).values([
+		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
+		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
+		{ id: 6, name: 'Dev Lain', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
+	]);
+	await db
+		.insert(project)
+		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+	await db.insert(projectMember).values([
+		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
+		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' },
+		{ userId: 6, projectId: 1, joinedAt: '2026-12-01' }
+	]);
+	await db.insert(task).values([
+		{ id: 1, projectId: 1, title: 'Task 1', status: 'To Do', assigneeId: 3 },
+		{ id: 2, projectId: 1, title: 'Task 2', status: 'In Review', assigneeId: 3 },
+		{ id: 3, projectId: 1, title: 'Task 3', status: 'Approved', assigneeId: 3 }
+	]);
+});
+
+describe('ubah status task (database, tantangan A2 dan A3)', () => {
+	it('Developer yang di-assign berhasil, versi naik, dan log tercatat', async () => {
+		const hasil = await ubahStatus(env.DB, dev, 1, 'In Progress', 1);
+		const t = await ambil(1);
+		const log = await logProyek(db, 1);
+
+		expect(hasil.status).toBe(200);
+		expect(t.status).toBe('In Progress');
+		expect(t.version).toBe(2);
+		expect(log.length).toBe(1);
+		expect(log[0].before).toBe('To Do');
+		expect(log[0].after).toBe('In Progress');
+		expect(log[0].actorId).toBe(3);
+	});
+
+	it('Approved dikembalikan ke In Progress ditolak 422, data dan log tidak berubah', async () => {
+		const hasil = await ubahStatus(env.DB, dev, 3, 'In Progress', 1);
+
+		expect(hasil.status).toBe(422);
+		expect((await ambil(3)).status).toBe('Approved');
+		expect((await logProyek(db, 1)).length).toBe(0);
+	});
+
+	it('Client dari klien lain mendapat 404', async () => {
+		expect((await ubahStatus(env.DB, client2, 1, 'In Progress', 1)).status).toBe(404);
+	});
+
+	it('Developer yang bukan assignee ditolak 403', async () => {
+		expect((await ubahStatus(env.DB, devLain, 1, 'In Progress', 1)).status).toBe(403);
+	});
+
+	it('Developer tidak boleh approve lewat pintu status', async () => {
+		const hasil = await ubahStatus(env.DB, dev, 2, 'Approved', 1);
+
+		expect(hasil.status).toBe(403);
+		expect((await ambil(2)).status).toBe('In Review');
+	});
+
+	it('version usang ditolak 409 dan tidak menimpa perubahan pertama', async () => {
+		await ubahStatus(env.DB, dev, 1, 'In Progress', 1);
+		const hasil = await ubahStatus(env.DB, dev, 1, 'In Review', 1);
+
+		expect(hasil.status).toBe(409);
+		expect((await ambil(1)).status).toBe('In Progress');
+		expect((await logProyek(db, 1)).length).toBe(1);
+	});
+
+	it('dua permintaan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
+		const hasil = await Promise.all([
+			ubahStatus(env.DB, dev, 1, 'In Progress', 1),
+			ubahStatus(env.DB, dev, 1, 'In Progress', 1)
+		]);
+
+		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
+		expect((await ambil(1)).version).toBe(2);
+		expect((await logProyek(db, 1)).length).toBe(1);
+	});
+
+	it('version yang tidak diisi ditolak 400', async () => {
+		expect((await ubahStatus(env.DB, dev, 1, 'In Progress', undefined)).status).toBe(400);
+	});
+});
