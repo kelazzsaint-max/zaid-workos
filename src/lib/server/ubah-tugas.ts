@@ -1,0 +1,196 @@
+import { and, eq } from 'drizzle-orm';
+import { getDb } from './db/index.ts';
+import { milestone, projectMember, task, user as tabelUser } from './db/schema.ts';
+import { tanggalValid } from './proyek.ts';
+import { ambilTugas } from './tugas.ts';
+
+type Pengguna = { id: number; role: string; clientId: number | null };
+type Nilai = string | number | null;
+
+const KOLOM = {
+	title: 'title',
+	description: 'description',
+	priority: 'priority',
+	dueDate: 'due_date',
+	assigneeId: 'assignee_id',
+	milestoneId: 'milestone_id'
+} as const;
+type Kunci = keyof typeof KOLOM;
+
+const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'];
+
+export async function ubahTugas(
+	d1: D1Database,
+	user: Pengguna,
+	id: number,
+	input: Record<string, unknown>
+) {
+	const db = getDb(d1);
+
+	const t = await ambilTugas(db, user, id);
+	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
+
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh mengubah task' } };
+	}
+
+	const version = input.version;
+	if (typeof version !== 'number') {
+		return { status: 400, body: { pesan: 'version wajib diisi' } };
+	}
+
+	if (t.status === 'Approved') {
+		return { status: 422, body: { pesan: 'Task yang sudah Approved tidak bisa diubah' } };
+	}
+
+	const baru: Partial<Record<Kunci, Nilai>> = {};
+
+	if (input.title !== undefined) {
+		const v = input.title;
+		if (typeof v !== 'string' || v.trim() === '') {
+			return { status: 400, body: { pesan: 'title tidak boleh kosong' } };
+		}
+		baru.title = v.trim();
+	}
+
+	if (input.description !== undefined) {
+		const v = input.description;
+		if (v !== null && typeof v !== 'string') {
+			return { status: 400, body: { pesan: 'description harus teks atau null' } };
+		}
+		baru.description = v;
+	}
+
+	if (input.priority !== undefined) {
+		const v = input.priority;
+		if (typeof v !== 'string' || !PRIORITAS.includes(v)) {
+			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
+		}
+		baru.priority = v;
+	}
+
+	if (input.dueDate !== undefined) {
+		const v = input.dueDate;
+		if (v !== null && (typeof v !== 'string' || !tanggalValid(v))) {
+			return { status: 400, body: { pesan: 'dueDate harus YYYY-MM-DD atau null' } };
+		}
+		baru.dueDate = v;
+	}
+
+	if (input.assigneeId !== undefined) {
+		const v = input.assigneeId;
+		if (v !== null && typeof v !== 'number') {
+			return { status: 400, body: { pesan: 'assigneeId harus angka atau null' } };
+		}
+		if (v !== null) {
+			const [calon] = await db
+				.select({ id: tabelUser.id, role: tabelUser.role })
+				.from(projectMember)
+				.innerJoin(tabelUser, eq(projectMember.userId, tabelUser.id))
+				.where(and(eq(projectMember.projectId, t.projectId), eq(projectMember.userId, v)))
+				.limit(1);
+			if (!calon || calon.role !== 'Developer') {
+				return {
+					status: 422,
+					body: { pesan: 'Assignee harus Developer yang menjadi anggota proyek' }
+				};
+			}
+		}
+		baru.assigneeId = v;
+	}
+
+	if (input.milestoneId !== undefined) {
+		const v = input.milestoneId;
+		if (v !== null && typeof v !== 'number') {
+			return { status: 400, body: { pesan: 'milestoneId harus angka atau null' } };
+		}
+		if (v !== null) {
+			const [m] = await db
+				.select()
+				.from(milestone)
+				.where(and(eq(milestone.id, v), eq(milestone.projectId, t.projectId)))
+				.limit(1);
+			if (!m) return { status: 422, body: { pesan: 'Milestone tidak ditemukan di proyek ini' } };
+		}
+		baru.milestoneId = v;
+	}
+
+	const lama: Record<Kunci, Nilai> = {
+		title: t.title,
+		description: t.description,
+		priority: t.priority,
+		dueDate: t.dueDate,
+		assigneeId: t.assigneeId,
+		milestoneId: t.milestoneId
+	};
+	const berubah = (Object.keys(baru) as Kunci[]).filter((k) => baru[k] !== lama[k]);
+	if (berubah.length === 0) {
+		return { status: 400, body: { pesan: 'Tidak ada perubahan yang diminta' } };
+	}
+
+	if (version !== t.version) {
+		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+	}
+
+	const sebelum: Record<string, Nilai> = {};
+	const sesudah: Record<string, Nilai> = {};
+	for (const k of berubah) {
+		sebelum[k] = lama[k];
+		sesudah[k] = baru[k] ?? null;
+	}
+
+	const sekarang = new Date().toISOString();
+	const judulBaru = typeof baru.title === 'string' ? baru.title : t.title;
+
+	const perintah = [
+		d1
+			.prepare(
+				`INSERT INTO activity_log
+					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
+				SELECT ?, 'ubah task', 'Task', ?, ?, ?, ?, ?
+				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
+			)
+			.bind(
+				user.id,
+				t.id,
+				t.projectId,
+				JSON.stringify(sebelum),
+				JSON.stringify(sesudah),
+				sekarang,
+				t.id,
+				version
+			)
+	];
+
+	if (berubah.includes('assigneeId') && typeof baru.assigneeId === 'number') {
+		perintah.push(
+			d1
+				.prepare(
+					`INSERT INTO notification (user_id, message, is_read, created_at)
+					SELECT ?, ?, 0, ?
+					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
+				)
+				.bind(baru.assigneeId, `Kamu ditugaskan pada task: ${judulBaru}`, sekarang, t.id, version)
+		);
+	}
+
+	const set = berubah.map((k) => `${KOLOM[k]} = ?`).join(', ');
+	const nilai = berubah.map((k) => baru[k] ?? null);
+	perintah.push(
+		d1
+			.prepare(
+				`UPDATE task SET ${set}, version = version + 1
+				WHERE id = ? AND version = ?
+				RETURNING id`
+			)
+			.bind(...nilai, t.id, version)
+	);
+
+	const hasil = await d1.batch(perintah);
+	if (hasil[hasil.length - 1].results.length === 0) {
+		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+	}
+
+	const [tersimpan] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
+	return { status: 200, body: tersimpan };
+}

@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { ambilTugas } from '#lib/server/tugas.ts';
+import { ubahTugas } from '#lib/server/ubah-tugas.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {
@@ -14,4 +15,15 @@ export async function GET({ params, locals }) {
 	}
 
 	return json(t);
+}
+
+export async function PATCH({ params, request, locals }) {
+	if (!locals.user) {
+		return json({ pesan: 'Belum login' }, { status: 401 });
+	}
+
+	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+	const hasil = await ubahTugas(env.DB, locals.user, Number(params.id), body);
+
+	return json(hasil.body, { status: hasil.status });
 }
