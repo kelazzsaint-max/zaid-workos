@@ -7,7 +7,7 @@ import { idProyekBerhak } from './tugas.ts';
 type Db = ReturnType<typeof getDb>;
 type Pengguna = { id: number; role: string; clientId: number | null };
 
-function tanggalValid(teks: string): boolean {
+export function tanggalValid(teks: string): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(teks) && !Number.isNaN(Date.parse(teks));
 }
 

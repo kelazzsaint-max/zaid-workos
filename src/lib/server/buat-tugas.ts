@@ -1,0 +1,128 @@
+import { and, eq } from 'drizzle-orm';
+import { getDb } from './db/index.ts';
+import { milestone, projectMember, task, user as tabelUser } from './db/schema.ts';
+import { punyaAkses } from './akses-db.ts';
+import { tanggalValid } from './proyek.ts';
+
+type Pengguna = { id: number; role: string; clientId: number | null };
+type Masukan = {
+	title?: unknown;
+	description?: unknown;
+	priority?: unknown;
+	dueDate?: unknown;
+	assigneeId?: unknown;
+	milestoneId?: unknown;
+};
+
+const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'] as const;
+type Prioritas = (typeof PRIORITAS)[number];
+
+export async function buatTugas(d1: D1Database, user: Pengguna, projectId: number, input: Masukan) {
+	const db = getDb(d1);
+
+	if (!(await punyaAkses(db, user, projectId))) {
+		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
+	}
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh membuat task' } };
+	}
+
+	const judul = typeof input.title === 'string' ? input.title.trim() : '';
+	if (judul === '') return { status: 400, body: { pesan: 'title wajib diisi' } };
+
+	const deskripsi = typeof input.description === 'string' ? input.description : null;
+
+	let prioritas: Prioritas = 'Sedang';
+	if (input.priority !== undefined) {
+		if (!PRIORITAS.includes(input.priority as Prioritas)) {
+			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
+		}
+		prioritas = input.priority as Prioritas;
+	}
+
+	let dueDate: string | null = null;
+	if (input.dueDate !== undefined && input.dueDate !== null) {
+		if (typeof input.dueDate !== 'string' || !tanggalValid(input.dueDate)) {
+			return { status: 400, body: { pesan: 'dueDate harus berformat YYYY-MM-DD' } };
+		}
+		dueDate = input.dueDate;
+	}
+
+	let assigneeId: number | null = null;
+	if (input.assigneeId !== undefined && input.assigneeId !== null) {
+		if (typeof input.assigneeId !== 'number') {
+			return { status: 400, body: { pesan: 'assigneeId harus berupa angka' } };
+		}
+		const [calon] = await db
+			.select({ id: tabelUser.id, role: tabelUser.role })
+			.from(projectMember)
+			.innerJoin(tabelUser, eq(projectMember.userId, tabelUser.id))
+			.where(
+				and(eq(projectMember.projectId, projectId), eq(projectMember.userId, input.assigneeId))
+			)
+			.limit(1);
+		if (!calon || calon.role !== 'Developer') {
+			return {
+				status: 422,
+				body: { pesan: 'Assignee harus Developer yang menjadi anggota proyek' }
+			};
+		}
+		assigneeId = calon.id;
+	}
+
+	let milestoneId: number | null = null;
+	if (input.milestoneId !== undefined && input.milestoneId !== null) {
+		if (typeof input.milestoneId !== 'number') {
+			return { status: 400, body: { pesan: 'milestoneId harus berupa angka' } };
+		}
+		const [m] = await db
+			.select()
+			.from(milestone)
+			.where(and(eq(milestone.id, input.milestoneId), eq(milestone.projectId, projectId)))
+			.limit(1);
+		if (!m) return { status: 422, body: { pesan: 'Milestone tidak ditemukan di proyek ini' } };
+		milestoneId = m.id;
+	}
+
+	const [baru] = await db
+		.insert(task)
+		.values({
+			projectId,
+			milestoneId,
+			title: judul,
+			description: deskripsi,
+			priority: prioritas,
+			assigneeId,
+			dueDate
+		})
+		.returning();
+	const sekarang = new Date().toISOString();
+
+	const perintah = [
+		d1
+			.prepare(
+				`INSERT INTO activity_log
+					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
+				VALUES (?, 'buat task', 'Task', ?, ?, NULL, ?, ?)`
+			)
+			.bind(user.id, baru.id, projectId, judul, sekarang)
+	];
+	if (assigneeId !== null) {
+		perintah.push(
+			d1
+				.prepare(
+					'INSERT INTO notification (user_id, message, is_read, created_at) VALUES (?, ?, 0, ?)'
+				)
+				.bind(assigneeId, `Kamu mendapat task baru: ${judul}`, sekarang)
+		);
+	}
+
+	try {
+		await d1.batch(perintah);
+	} catch {
+		await db.delete(task).where(eq(task.id, baru.id));
+		return { status: 500, body: { pesan: 'Gagal membuat task' } };
+	}
+
+	return { status: 201, body: baru };
+}

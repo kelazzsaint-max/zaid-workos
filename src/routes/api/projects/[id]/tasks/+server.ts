@@ -1,0 +1,14 @@
+import { json } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
+import { buatTugas } from '#lib/server/buat-tugas.ts';
+
+export async function POST({ params, request, locals }) {
+	if (!locals.user) {
+		return json({ pesan: 'Belum login' }, { status: 401 });
+	}
+
+	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+	const hasil = await buatTugas(env.DB, locals.user, Number(params.id), body);
+
+	return json(hasil.body, { status: hasil.status });
+}
