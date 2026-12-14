@@ -6,7 +6,7 @@ import { punyaAkses } from './akses-db.ts';
 type Db = ReturnType<typeof getDb>;
 type Pengguna = { id: number; role: string; clientId: number | null };
 
-async function idProyekBerhak(db: Db, user: Pengguna): Promise<number[]> {
+export async function idProyekBerhak(db: Db, user: Pengguna): Promise<number[]> {
 	if (user.role === 'Admin') {
 		const semua = await db.select({ id: project.id }).from(project);
 		return semua.map((p) => p.id);

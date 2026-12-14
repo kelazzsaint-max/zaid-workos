@@ -1,0 +1,122 @@
+import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getDb } from './db/index.ts';
+import { activityLog, client, project, projectMember, user } from './db/schema.ts';
+import { logProyek } from './tugas.ts';
+import { ambilProyek, buatProyek, daftarProyek, tambahAnggota } from './proyek.ts';
+
+const db = getDb(env.DB);
+
+const pm = { id: 2, role: 'PM', clientId: null };
+const pmLain = { id: 7, role: 'PM', clientId: null };
+const dev = { id: 3, role: 'Developer', clientId: null };
+const client1 = { id: 4, role: 'Client', clientId: 1 };
+const client2 = { id: 5, role: 'Client', clientId: 2 };
+
+beforeEach(async () => {
+	await db.delete(activityLog);
+	await db.delete(projectMember);
+	await db.delete(project);
+	await db.delete(user);
+	await db.delete(client);
+
+	await db.insert(client).values([
+		{ id: 1, name: 'Klien Satu' },
+		{ id: 2, name: 'Klien Dua' }
+	]);
+	await db.insert(user).values([
+		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
+		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
+		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
+		{ id: 6, name: 'Dev Lain', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 7, name: 'PM Lain', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
+	]);
+	await db
+		.insert(project)
+		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+	await db.insert(projectMember).values([
+		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
+		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
+	]);
+});
+
+describe('proyek dan anggota (database)', () => {
+	it('PM membuat proyek: tersimpan, PM jadi anggota, dan log tercatat', async () => {
+		const hasil = await buatProyek(env.DB, pm, {
+			name: 'Proyek Baru',
+			clientId: 2,
+			deadline: '2027-01-31'
+		});
+		const id = (hasil.body as { id: number }).id;
+		const [anggota] = await db.select().from(projectMember).where(eq(projectMember.projectId, id));
+		const log = await logProyek(db, id);
+
+		expect(hasil.status).toBe(201);
+		expect(anggota.userId).toBe(2);
+		expect(log.length).toBe(1);
+		expect(log[0].action).toBe('buat proyek');
+		expect(log[0].before).toBeNull();
+		expect(log[0].after).toBe('Proyek Baru');
+	});
+
+	it('Developer tidak boleh membuat proyek (403)', async () => {
+		const hasil = await buatProyek(env.DB, dev, {
+			name: 'X',
+			clientId: 1,
+			deadline: '2027-01-31'
+		});
+
+		expect(hasil.status).toBe(403);
+		expect((await db.select().from(project)).length).toBe(1);
+	});
+
+	it('klien yang tidak ada ditolak 422', async () => {
+		const hasil = await buatProyek(env.DB, pm, { name: 'X', clientId: 99, deadline: '2027-01-31' });
+
+		expect(hasil.status).toBe(422);
+	});
+
+	it('format deadline yang salah ditolak 400', async () => {
+		const hasil = await buatProyek(env.DB, pm, { name: 'X', clientId: 1, deadline: '31-01-2027' });
+
+		expect(hasil.status).toBe(400);
+	});
+
+	it('Client hanya melihat proyek milik klien-nya', async () => {
+		expect((await daftarProyek(db, client1)).length).toBe(1);
+		expect(await daftarProyek(db, client2)).toEqual([]);
+	});
+
+	it('Client dari klien lain tidak bisa membuka detail proyek (null)', async () => {
+		expect(await ambilProyek(db, client2, 1)).toBeNull();
+		expect((await ambilProyek(db, client1, 1))?.name).toBe('Proyek 1');
+	});
+
+	it('PM anggota menambah Developer: tersimpan dan log tercatat', async () => {
+		const hasil = await tambahAnggota(env.DB, pm, 1, 6);
+		const anggota = await db.select().from(projectMember).where(eq(projectMember.projectId, 1));
+		const log = await logProyek(db, 1);
+
+		expect(hasil.status).toBe(201);
+		expect(anggota.map((a) => a.userId).sort()).toEqual([2, 3, 6]);
+		expect(log[0].action).toBe('tambah anggota');
+	});
+
+	it('Developer anggota tidak boleh menambah anggota (403)', async () => {
+		expect((await tambahAnggota(env.DB, dev, 1, 6)).status).toBe(403);
+	});
+
+	it('PM yang bukan anggota proyek mendapat 404', async () => {
+		expect((await tambahAnggota(env.DB, pmLain, 1, 6)).status).toBe(404);
+	});
+
+	it('pengguna Client tidak bisa dijadikan anggota (422)', async () => {
+		expect((await tambahAnggota(env.DB, pm, 1, 4)).status).toBe(422);
+	});
+
+	it('anggota yang sudah ada ditolak 409', async () => {
+		expect((await tambahAnggota(env.DB, pm, 1, 3)).status).toBe(409);
+	});
+});
