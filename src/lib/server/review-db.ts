@@ -42,7 +42,7 @@ export async function putuskan(
 	const sekarang = new Date().toISOString();
 	const aksi = decision === 'Approved' ? 'approve task' : 'minta revisi task';
 
-	const hasil = await d1.batch([
+	const perintah = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
@@ -67,7 +67,26 @@ export async function putuskan(
 				sekarang,
 				t.id,
 				version
-			),
+			)
+	];
+
+	if (t.assigneeId !== null) {
+		const pesan =
+			decision === 'Approved'
+				? `Task disetujui klien: ${t.title}`
+				: `Klien meminta revisi: ${t.title}`;
+		perintah.push(
+			d1
+				.prepare(
+					`INSERT INTO notification (user_id, message, is_read, created_at)
+					SELECT ?, ?, 0, ?
+					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
+				)
+				.bind(t.assigneeId, pesan, sekarang, t.id, version)
+		);
+	}
+
+	perintah.push(
 		d1
 			.prepare(
 				`UPDATE task SET status = ?, version = version + 1
@@ -75,9 +94,10 @@ export async function putuskan(
 				RETURNING id`
 			)
 			.bind(decision, t.id, version)
-	]);
+	);
 
-	if (hasil[2].results.length === 0) {
+	const hasil = await d1.batch(perintah);
+	if (hasil[hasil.length - 1].results.length === 0) {
 		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
 	}
 

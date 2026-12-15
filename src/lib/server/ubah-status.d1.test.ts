@@ -2,7 +2,15 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
-import { activityLog, client, project, projectMember, task, user } from './db/schema.ts';
+import {
+	activityLog,
+	client,
+	notification,
+	project,
+	projectMember,
+	task,
+	user
+} from './db/schema.ts';
 import { logProyek } from './tugas.ts';
 import { ubahStatus } from './ubah-status.ts';
 
@@ -18,6 +26,7 @@ async function ambil(id: number) {
 }
 
 beforeEach(async () => {
+	await db.delete(notification);
 	await db.delete(activityLog);
 	await db.delete(task);
 	await db.delete(projectMember);

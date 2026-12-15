@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
-import { task } from './db/schema.ts';
+import { project, task } from './db/schema.ts';
 import { ambilTugas } from './tugas.ts';
 import { bolehOlehRole, bolehPindah } from '../status.ts';
 
@@ -39,7 +39,7 @@ export async function ubahStatus(
 
 	const sekarang = new Date().toISOString();
 
-	const [, hasilUbah] = await d1.batch([
+	const perintah = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
@@ -47,7 +47,25 @@ export async function ubahStatus(
 				SELECT ?, 'ubah status task', 'Task', ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 			)
-			.bind(user.id, t.id, t.projectId, t.status, toStatus, sekarang, t.id, version),
+			.bind(user.id, t.id, t.projectId, t.status, toStatus, sekarang, t.id, version)
+	];
+
+	if (toStatus === 'In Review') {
+		const [p] = await db.select().from(project).where(eq(project.id, t.projectId)).limit(1);
+		perintah.push(
+			d1
+				.prepare(
+					`INSERT INTO notification (user_id, message, is_read, created_at)
+					SELECT u.id, ?, 0, ?
+					FROM "user" u
+					WHERE u.role = 'Client' AND u.client_id = ?
+					AND EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
+				)
+				.bind(`Task siap direview: ${t.title}`, sekarang, p.clientId, t.id, version)
+		);
+	}
+
+	perintah.push(
 		d1
 			.prepare(
 				`UPDATE task SET status = ?, version = version + 1
@@ -55,9 +73,10 @@ export async function ubahStatus(
 				RETURNING id`
 			)
 			.bind(toStatus, t.id, version)
-	]);
+	);
 
-	if (hasilUbah.results.length === 0) {
+	const hasil = await d1.batch(perintah);
+	if (hasil[hasil.length - 1].results.length === 0) {
 		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
 	}
 

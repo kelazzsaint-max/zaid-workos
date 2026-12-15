@@ -2,7 +2,16 @@ import { env } from 'cloudflare:workers';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
-import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
+import {
+	activityLog,
+	approval,
+	client,
+	notification,
+	project,
+	projectMember,
+	task,
+	user
+} from './db/schema.ts';
 import { logProyek } from './tugas.ts';
 import { putuskan } from './review-db.ts';
 
@@ -22,6 +31,7 @@ async function keputusan(taskId: number) {
 }
 
 beforeEach(async () => {
+	await db.delete(notification);
 	await db.delete(approval);
 	await db.delete(activityLog);
 	await db.delete(task);
