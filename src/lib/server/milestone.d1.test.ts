@@ -1,0 +1,103 @@
+import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { getDb } from './db/index.ts';
+import { activityLog, client, milestone, project, projectMember, task, user } from './db/schema.ts';
+import { logProyek } from './tugas.ts';
+import { buatMilestone, daftarMilestone } from './milestone.ts';
+
+const db = getDb(env.DB);
+
+const pm = { id: 2, role: 'PM', clientId: null };
+const pmLuar = { id: 7, role: 'PM', clientId: null };
+const dev = { id: 3, role: 'Developer', clientId: null };
+const client1 = { id: 4, role: 'Client', clientId: 1 };
+const client2 = { id: 5, role: 'Client', clientId: 2 };
+
+beforeEach(async () => {
+	await db.delete(activityLog);
+	await db.delete(task);
+	await db.delete(milestone);
+	await db.delete(projectMember);
+	await db.delete(project);
+	await db.delete(user);
+	await db.delete(client);
+
+	await db.insert(client).values([
+		{ id: 1, name: 'Klien Satu' },
+		{ id: 2, name: 'Klien Dua' }
+	]);
+	await db.insert(user).values([
+		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
+		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
+		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
+		{ id: 7, name: 'PM Luar', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
+	]);
+	await db
+		.insert(project)
+		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+	await db.insert(projectMember).values([
+		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
+		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
+	]);
+	await db.insert(milestone).values({ id: 1, projectId: 1, title: 'Milestone Awal' });
+	await db.insert(task).values([
+		{ id: 1, projectId: 1, milestoneId: 1, title: 'Task 1', status: 'Approved' },
+		{ id: 2, projectId: 1, milestoneId: 1, title: 'Task 2', status: 'In Progress' },
+		{ id: 3, projectId: 1, milestoneId: 1, title: 'Task 3', status: 'To Do' },
+		{ id: 4, projectId: 1, title: 'Task 4 tanpa milestone', status: 'Approved' }
+	]);
+});
+
+describe('milestone (database)', () => {
+	it('PM anggota membuat milestone: tersimpan dan log tercatat', async () => {
+		const hasil = await buatMilestone(env.DB, pm, 1, {
+			title: 'Rilis Beta',
+			dueDate: '2027-01-15'
+		});
+		const id = (hasil.body as { id: number }).id;
+		const [m] = await db.select().from(milestone).where(eq(milestone.id, id));
+		const log = await logProyek(db, 1);
+
+		expect(hasil.status).toBe(201);
+		expect(m.title).toBe('Rilis Beta');
+		expect(m.dueDate).toBe('2027-01-15');
+		expect(log.length).toBe(1);
+		expect(log[0].action).toBe('buat milestone');
+		expect(log[0].after).toBe('Rilis Beta');
+	});
+
+	it('Developer anggota tidak boleh membuat milestone (403)', async () => {
+		const hasil = await buatMilestone(env.DB, dev, 1, { title: 'X' });
+
+		expect(hasil.status).toBe(403);
+		expect((await db.select().from(milestone)).length).toBe(1);
+	});
+
+	it('PM yang bukan anggota proyek mendapat 404', async () => {
+		expect((await buatMilestone(env.DB, pmLuar, 1, { title: 'X' })).status).toBe(404);
+	});
+
+	it('title kosong ditolak 400', async () => {
+		expect((await buatMilestone(env.DB, pm, 1, { title: '  ' })).status).toBe(400);
+	});
+
+	it('format dueDate yang salah ditolak 400', async () => {
+		expect((await buatMilestone(env.DB, pm, 1, { title: 'X', dueDate: '15-01-2027' })).status).toBe(
+			400
+		);
+	});
+
+	it('daftar milestone memuat progres: jumlah task dan jumlah Approved', async () => {
+		const hasil = await daftarMilestone(db, client1, 1);
+
+		expect(hasil?.length).toBe(1);
+		expect(hasil?.[0].jumlahTask).toBe(3);
+		expect(hasil?.[0].jumlahApproved).toBe(1);
+	});
+
+	it('Client dari klien lain tidak bisa melihat daftar milestone (null)', async () => {
+		expect(await daftarMilestone(db, client2, 1)).toBeNull();
+	});
+});

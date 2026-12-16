@@ -1,0 +1,28 @@
+import { json } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
+import { getDb } from '#lib/server/db/index.ts';
+import { buatMilestone, daftarMilestone } from '#lib/server/milestone.ts';
+
+export async function GET({ params, locals }) {
+	if (!locals.user) {
+		return json({ pesan: 'Belum login' }, { status: 401 });
+	}
+
+	const hasil = await daftarMilestone(getDb(env.DB), locals.user, Number(params.id));
+	if (hasil === null) {
+		return json({ pesan: 'Proyek tidak ditemukan' }, { status: 404 });
+	}
+
+	return json(hasil);
+}
+
+export async function POST({ params, request, locals }) {
+	if (!locals.user) {
+		return json({ pesan: 'Belum login' }, { status: 401 });
+	}
+
+	const body = (await request.json().catch(() => ({}))) as { title?: unknown; dueDate?: unknown };
+	const hasil = await buatMilestone(env.DB, locals.user, Number(params.id), body);
+
+	return json(hasil.body, { status: hasil.status });
+}
