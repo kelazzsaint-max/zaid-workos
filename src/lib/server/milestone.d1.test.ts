@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, milestone, project, projectMember, task, user } from './db/schema.ts';
-import { logProyek } from './tugas.ts';
+import { logProyek } from './tasks.ts';
 import { buatMilestone, daftarMilestone } from './milestone.ts';
 
 const db = getDb(env.DB);

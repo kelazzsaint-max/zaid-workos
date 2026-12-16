@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { tandaiDibaca } from '#lib/server/notifikasi.ts';
+import { tandaiDibaca } from '#lib/server/notifications.ts';
 
 export async function PATCH({ params, locals }) {
 	if (!locals.user) {

@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { ambilProyek } from '#lib/server/proyek.ts';
+import { ambilProyek } from '#lib/server/projects.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {

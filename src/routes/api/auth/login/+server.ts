@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { masuk } from '#lib/server/auth.ts';
-import { buatSesi } from '#lib/server/sesi.ts';
+import { buatSesi } from '#lib/server/session.ts';
 
 export async function POST({ request, cookies }) {
 	const body = (await request.json().catch(() => ({}))) as { email?: unknown; password?: unknown };

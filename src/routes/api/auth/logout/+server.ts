@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { hapusSesi } from '#lib/server/sesi.ts';
+import { hapusSesi } from '#lib/server/session.ts';
 
 export async function POST({ cookies, locals }) {
 	if (!locals.user) {

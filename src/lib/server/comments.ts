@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
 import { comment, user as tabelUser } from './db/schema.ts';
-import { ambilTugas } from './tugas.ts';
+import { ambilTugas } from './tasks.ts';
 
 type Db = ReturnType<typeof getDb>;
 type Pengguna = { id: number; role: string; clientId: number | null };

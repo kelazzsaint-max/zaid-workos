@@ -12,8 +12,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tugas.ts';
-import { putuskan } from './review-db.ts';
+import { logProyek } from './tasks.ts';
+import { putuskan } from './review.ts';
 
 const db = getDb(env.DB);
 

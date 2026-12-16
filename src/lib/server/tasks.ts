@@ -1,7 +1,7 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
 import { activityLog, approval, project, projectMember, task } from './db/schema.ts';
-import { punyaAkses } from './akses-db.ts';
+import { punyaAkses } from './access.ts';
 
 type Db = ReturnType<typeof getDb>;
 type Pengguna = { id: number; role: string; clientId: number | null };

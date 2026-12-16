@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, comment, project, projectMember, task, user } from './db/schema.ts';
-import { daftarKomentar, tulisKomentar } from './komentar.ts';
+import { daftarKomentar, tulisKomentar } from './comments.ts';
 
 const db = getDb(env.DB);
 

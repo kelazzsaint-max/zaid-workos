@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { task } from './db/schema.ts';
-import { ambilTugas } from './tugas.ts';
+import { ambilTugas } from './tasks.ts';
 
 type Pengguna = { id: number; role: string; clientId: number | null };
 

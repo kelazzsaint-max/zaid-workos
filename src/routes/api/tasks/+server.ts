@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { daftarTugas } from '#lib/server/tugas.ts';
+import { daftarTugas } from '#lib/server/tasks.ts';
 
 export async function GET({ locals }) {
 	if (!locals.user) {

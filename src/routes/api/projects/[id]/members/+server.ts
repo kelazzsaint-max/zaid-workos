@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { tambahAnggota } from '#lib/server/proyek.ts';
+import { tambahAnggota } from '#lib/server/projects.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {

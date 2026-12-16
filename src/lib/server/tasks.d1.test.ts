@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
-import { ambilTugas, bacaLog, daftarTugas, logProyek, riwayatKeputusan } from './tugas.ts';
+import { ambilTugas, bacaLog, daftarTugas, logProyek, riwayatKeputusan } from './tasks.ts';
 
 const db = getDb(env.DB);
 

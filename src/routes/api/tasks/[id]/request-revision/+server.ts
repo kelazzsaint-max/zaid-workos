@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { putuskan } from '#lib/server/review-db.ts';
+import { putuskan } from '#lib/server/review.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {

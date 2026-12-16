@@ -12,8 +12,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { putuskan } from './review-db.ts';
-import { ubahStatus } from './ubah-status.ts';
+import { putuskan } from './review.ts';
+import { ubahStatus } from './change-status.ts';
 
 const db = getDb(env.DB);
 

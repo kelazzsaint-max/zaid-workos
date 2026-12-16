@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, session, user } from './db/schema.ts';
-import { buatSesi, hapusSesi, penggunaDariSesi } from './sesi.ts';
+import { buatSesi, hapusSesi, penggunaDariSesi } from './session.ts';
 
 const db = getDb(env.DB);
 

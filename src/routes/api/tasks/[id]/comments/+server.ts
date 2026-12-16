@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { daftarKomentar, tulisKomentar } from '#lib/server/komentar.ts';
+import { daftarKomentar, tulisKomentar } from '#lib/server/comments.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {

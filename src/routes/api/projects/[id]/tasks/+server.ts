@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { buatTugas } from '#lib/server/buat-tugas.ts';
+import { buatTugas } from '#lib/server/create-task.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {

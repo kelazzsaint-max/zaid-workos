@@ -1,8 +1,8 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { milestone, projectMember, task, user as tabelUser } from './db/schema.ts';
-import { tanggalValid } from './proyek.ts';
-import { ambilTugas } from './tugas.ts';
+import { tanggalValid } from './projects.ts';
+import { ambilTugas } from './tasks.ts';
 
 type Pengguna = { id: number; role: string; clientId: number | null };
 type Nilai = string | number | null;

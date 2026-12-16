@@ -11,8 +11,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tugas.ts';
-import { ubahStatus } from './ubah-status.ts';
+import { logProyek } from './tasks.ts';
+import { ubahStatus } from './change-status.ts';
 
 const db = getDb(env.DB);
 

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { notification, user } from './db/schema.ts';
-import { daftarNotifikasi, tandaiDibaca } from './notifikasi.ts';
+import { daftarNotifikasi, tandaiDibaca } from './notifications.ts';
 
 const db = getDb(env.DB);
 

@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, project, projectMember, user } from './db/schema.ts';
-import { punyaAkses } from './akses-db.ts';
+import { punyaAkses } from './access.ts';
 
 const db = getDb(env.DB);
 
