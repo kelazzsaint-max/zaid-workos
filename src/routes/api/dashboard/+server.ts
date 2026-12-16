@@ -1,0 +1,13 @@
+import { json } from '@sveltejs/kit';
+import { env } from 'cloudflare:workers';
+import { getDb } from '#lib/server/db/index.ts';
+import { dashboard } from '#lib/server/dashboard.ts';
+
+export async function GET({ locals }) {
+	if (!locals.user) {
+		return json({ pesan: 'Belum login' }, { status: 401 });
+	}
+
+	const hariIni = new Date().toISOString().slice(0, 10);
+	return json(await dashboard(getDb(env.DB), locals.user, hariIni));
+}
