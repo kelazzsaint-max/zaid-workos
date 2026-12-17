@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, session, user } from './db/schema.ts';
-import { masuk } from './auth.ts';
+import { signIn } from './auth.ts';
 import { hashPassword } from './password.ts';
 
 const db = getDb(env.DB);
@@ -23,16 +23,16 @@ beforeEach(async () => {
 
 describe('masuk (login dari database)', () => {
 	it('email dan password benar mengembalikan data pengguna tanpa password', async () => {
-		const hasil = await masuk(db, 'budi@x.com', 'latihan123');
+		const hasil = await signIn(db, 'budi@x.com', 'latihan123');
 
 		expect(hasil).toEqual({ id: 1, nama: 'Budi', role: 'Developer', clientId: null });
 	});
 
 	it('password salah ditolak', async () => {
-		expect(await masuk(db, 'budi@x.com', 'salah')).toBeNull();
+		expect(await signIn(db, 'budi@x.com', 'salah')).toBeNull();
 	});
 
 	it('email yang tidak terdaftar ditolak', async () => {
-		expect(await masuk(db, 'tidak-ada@x.com', 'latihan123')).toBeNull();
+		expect(await signIn(db, 'tidak-ada@x.com', 'latihan123')).toBeNull();
 	});
 });

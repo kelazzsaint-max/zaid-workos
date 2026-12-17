@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
-import { ambilTugas, bacaLog, daftarTugas, logProyek, riwayatKeputusan } from './tasks.ts';
+import { getTask, readLog, listTasks, projectLog, decisionHistory } from './tasks.ts';
 
 const db = getDb(env.DB);
 
@@ -86,52 +86,52 @@ beforeEach(async () => {
 
 describe('daftar dan detail task (database, tantangan A1)', () => {
 	it('Admin melihat semua task', async () => {
-		expect((await daftarTugas(db, admin)).length).toBe(3);
+		expect((await listTasks(db, admin)).length).toBe(3);
 	});
 
 	it('Client1 hanya melihat task proyek klien-nya', async () => {
-		const hasil = await daftarTugas(db, client1);
+		const hasil = await listTasks(db, client1);
 
 		expect(hasil.length).toBe(2);
 		expect(hasil.every((t) => t.projectId === 1)).toBe(true);
 	});
 
 	it('Client2 hanya melihat task proyek klien-nya', async () => {
-		const hasil = await daftarTugas(db, client2);
+		const hasil = await listTasks(db, client2);
 
 		expect(hasil.length).toBe(1);
 		expect(hasil[0].projectId).toBe(2);
 	});
 
 	it('Developer anggota hanya melihat task proyek yang diikuti', async () => {
-		const hasil = await daftarTugas(db, dev);
+		const hasil = await listTasks(db, dev);
 
 		expect(hasil.length).toBe(2);
 		expect(hasil.every((t) => t.projectId === 1)).toBe(true);
 	});
 
 	it('Developer yang bukan anggota proyek apa pun melihat daftar kosong', async () => {
-		expect(await daftarTugas(db, devLain)).toEqual([]);
+		expect(await listTasks(db, devLain)).toEqual([]);
 	});
 
 	it('Client pemilik bisa membuka detail task miliknya', async () => {
-		const hasil = await ambilTugas(db, client1, 1);
+		const hasil = await getTask(db, client1, 1);
 
 		expect(hasil?.title).toBe('Task 1');
 	});
 
 	it('Client dari klien lain tidak bisa membuka task (hasil null)', async () => {
-		expect(await ambilTugas(db, client2, 1)).toBeNull();
+		expect(await getTask(db, client2, 1)).toBeNull();
 	});
 
 	it('task yang tidak ada menghasilkan null', async () => {
-		expect(await ambilTugas(db, admin, 99)).toBeNull();
+		expect(await getTask(db, admin, 99)).toBeNull();
 	});
 });
 
 describe('log aktivitas proyek (database)', () => {
 	it('hanya memuat log proyek itu, berurutan', async () => {
-		const hasil = await logProyek(db, 1);
+		const hasil = await projectLog(db, 1);
 
 		expect(hasil.map((l) => l.id)).toEqual([1, 2]);
 	});
@@ -139,22 +139,22 @@ describe('log aktivitas proyek (database)', () => {
 
 describe('akses log aktivitas (tantangan A4)', () => {
 	it('PM anggota proyek boleh dan mendapat log proyeknya', async () => {
-		const hasil = await bacaLog(db, pm, 1);
+		const hasil = await readLog(db, pm, 1);
 
 		expect(hasil.status).toBe(200);
 		expect(Array.isArray(hasil.body) && hasil.body.length).toBe(2);
 	});
 
 	it('Developer anggota proyek ditolak karena rolenya', async () => {
-		expect((await bacaLog(db, dev, 1)).status).toBe(403);
+		expect((await readLog(db, dev, 1)).status).toBe(403);
 	});
 
 	it('Client dari klien lain mendapat 404, bukan 403', async () => {
-		expect((await bacaLog(db, client2, 1)).status).toBe(404);
+		expect((await readLog(db, client2, 1)).status).toBe(404);
 	});
 
 	it('proyek yang tidak ada mendapat 404', async () => {
-		expect((await bacaLog(db, admin, 99)).status).toBe(404);
+		expect((await readLog(db, admin, 99)).status).toBe(404);
 	});
 });
 
@@ -183,17 +183,17 @@ describe('riwayat keputusan klien (database)', () => {
 	});
 
 	it('Client pemilik melihat riwayat berurutan, revisi lalu persetujuan', async () => {
-		const hasil = await riwayatKeputusan(db, client1, 1);
+		const hasil = await decisionHistory(db, client1, 1);
 
 		expect(hasil?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
 		expect(hasil?.[0].reason).toBe('Perbaiki warna');
 	});
 
 	it('Client dari klien lain mendapat null (jadi 404)', async () => {
-		expect(await riwayatKeputusan(db, client2, 1)).toBeNull();
+		expect(await decisionHistory(db, client2, 1)).toBeNull();
 	});
 
 	it('task yang tidak ada mendapat null', async () => {
-		expect(await riwayatKeputusan(db, admin, 99)).toBeNull();
+		expect(await decisionHistory(db, admin, 99)).toBeNull();
 	});
 });

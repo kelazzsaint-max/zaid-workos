@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, session, user } from './db/schema.ts';
-import { buatSesi, hapusSesi, penggunaDariSesi } from './session.ts';
+import { createSession, deleteSession, getUserFromSession } from './session.ts';
 
 const db = getDb(env.DB);
 
@@ -23,14 +23,14 @@ beforeEach(async () => {
 
 describe('sesi login (database)', () => {
 	it('sesi yang baru dibuat mengembalikan penggunanya', async () => {
-		const token = await buatSesi(db, 1);
-		const pengguna = await penggunaDariSesi(db, token);
+		const token = await createSession(db, 1);
+		const pengguna = await getUserFromSession(db, token);
 
 		expect(pengguna).toEqual({ id: 1, nama: 'Budi', role: 'Developer', clientId: null });
 	});
 
 	it('kode yang tidak dikenal ditolak', async () => {
-		expect(await penggunaDariSesi(db, 'kode-palsu')).toBeNull();
+		expect(await getUserFromSession(db, 'kode-palsu')).toBeNull();
 	});
 
 	it('sesi yang sudah kedaluwarsa ditolak', async () => {
@@ -41,13 +41,13 @@ describe('sesi login (database)', () => {
 			expiresAt: '2020-01-08T00:00:00.000Z'
 		});
 
-		expect(await penggunaDariSesi(db, 'sesi-lama')).toBeNull();
+		expect(await getUserFromSession(db, 'sesi-lama')).toBeNull();
 	});
 
 	it('sesi yang dihapus tidak berlaku lagi', async () => {
-		const token = await buatSesi(db, 1);
-		await hapusSesi(db, token);
+		const token = await createSession(db, 1);
+		await deleteSession(db, token);
 
-		expect(await penggunaDariSesi(db, token)).toBeNull();
+		expect(await getUserFromSession(db, token)).toBeNull();
 	});
 });

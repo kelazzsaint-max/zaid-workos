@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { hapusSesi } from '#lib/server/session.ts';
+import { deleteSession } from '#lib/server/session.ts';
 
 export async function POST({ cookies, locals }) {
 	if (!locals.user) {
@@ -9,7 +9,7 @@ export async function POST({ cookies, locals }) {
 	}
 
 	const token = cookies.get('sesi');
-	if (token) await hapusSesi(getDb(env.DB), token);
+	if (token) await deleteSession(getDb(env.DB), token);
 	cookies.delete('sesi', { path: '/' });
 
 	return json({ pesan: 'Berhasil keluar' });

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { hashPassword } from '#lib/server/password.ts';
 
-type Nilai = string | number | boolean | null;
+type SqlValue = string | number | boolean | null;
 
 const PASSWORD_DEMO = 'latihan123';
 const AWAL = Date.UTC(2026, 10, 1);
@@ -10,14 +10,14 @@ function waktu(hariKe: number): string {
 	return new Date(AWAL + hariKe * 24 * 60 * 60 * 1000).toISOString();
 }
 
-function q(nilai: Nilai): string {
+function q(nilai: SqlValue): string {
 	if (nilai === null) return 'NULL';
 	if (typeof nilai === 'number') return String(nilai);
 	if (typeof nilai === 'boolean') return nilai ? '1' : '0';
 	return "'" + nilai.replaceAll("'", "''") + "'";
 }
 
-function insert(tabel: string, kolom: string[], data: Nilai[][]): string[] {
+function insert(tabel: string, kolom: string[], data: SqlValue[][]): string[] {
 	return data.map(
 		(baris) => `INSERT INTO ${tabel} (${kolom.join(', ')}) VALUES (${baris.map(q).join(', ')});`
 	);
@@ -37,7 +37,7 @@ const pengguna = [
 	{ id: 6, name: 'Pemilik Kafe', email: 'kafe@contoh.com', role: 'Client', clientId: 2 }
 ];
 
-const barisPengguna: Nilai[][] = [];
+const barisPengguna: SqlValue[][] = [];
 for (const p of pengguna) {
 	barisPengguna.push([
 		p.id,
@@ -206,7 +206,7 @@ const alasanRevisi: Record<number, string> = {
 
 const prioritas = ['Tinggi', 'Sedang', 'Rendah'];
 
-const barisTugas: Nilai[][] = tugas.map((t) => [
+const barisTugas: SqlValue[][] = tugas.map((t) => [
 	t.id,
 	t.projectId,
 	t.milestoneId,
@@ -219,8 +219,8 @@ const barisTugas: Nilai[][] = tugas.map((t) => [
 	t.jalur.length
 ]);
 
-const log: Nilai[][] = [];
-const keputusan: Nilai[][] = [];
+const log: SqlValue[][] = [];
+const keputusan: SqlValue[][] = [];
 let nomorLog = 1;
 let nomorKeputusan = 1;
 

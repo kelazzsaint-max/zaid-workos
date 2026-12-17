@@ -4,7 +4,7 @@ import { notification } from './db/schema.ts';
 
 type Db = ReturnType<typeof getDb>;
 
-export function daftarNotifikasi(db: Db, userId: number) {
+export function listNotifications(db: Db, userId: number) {
 	return db
 		.select()
 		.from(notification)
@@ -12,7 +12,7 @@ export function daftarNotifikasi(db: Db, userId: number) {
 		.orderBy(desc(notification.id));
 }
 
-export async function tandaiDibaca(db: Db, userId: number, id: number) {
+export async function markAsRead(db: Db, userId: number, id: number) {
 	const [diubah] = await db
 		.update(notification)
 		.set({ isRead: true })

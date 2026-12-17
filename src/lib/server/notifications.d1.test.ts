@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { notification, user } from './db/schema.ts';
-import { daftarNotifikasi, tandaiDibaca } from './notifications.ts';
+import { listNotifications, markAsRead } from './notifications.ts';
 
 const db = getDb(env.DB);
 
@@ -24,19 +24,19 @@ beforeEach(async () => {
 
 describe('notifikasi (database)', () => {
 	it('hanya memuat notifikasi milik sendiri, terbaru di atas', async () => {
-		const hasil = await daftarNotifikasi(db, 3);
+		const hasil = await listNotifications(db, 3);
 
 		expect(hasil.map((n) => n.message)).toEqual(['Kedua', 'Pertama']);
 	});
 
 	it('notifikasi baru belum dibaca', async () => {
-		const hasil = await daftarNotifikasi(db, 3);
+		const hasil = await listNotifications(db, 3);
 
 		expect(hasil.every((n) => n.isRead === false)).toBe(true);
 	});
 
 	it('menandai notifikasi sendiri sebagai dibaca', async () => {
-		const hasil = await tandaiDibaca(db, 3, 1);
+		const hasil = await markAsRead(db, 3, 1);
 		const [n] = await db.select().from(notification).where(eq(notification.id, 1));
 
 		expect(hasil.status).toBe(200);
@@ -44,13 +44,13 @@ describe('notifikasi (database)', () => {
 	});
 
 	it('menandai dua kali tetap berhasil', async () => {
-		await tandaiDibaca(db, 3, 1);
+		await markAsRead(db, 3, 1);
 
-		expect((await tandaiDibaca(db, 3, 1)).status).toBe(200);
+		expect((await markAsRead(db, 3, 1)).status).toBe(200);
 	});
 
 	it('notifikasi milik orang lain mendapat 404 dan tidak berubah', async () => {
-		const hasil = await tandaiDibaca(db, 3, 3);
+		const hasil = await markAsRead(db, 3, 3);
 		const [n] = await db.select().from(notification).where(eq(notification.id, 3));
 
 		expect(hasil.status).toBe(404);
@@ -58,6 +58,6 @@ describe('notifikasi (database)', () => {
 	});
 
 	it('notifikasi yang tidak ada mendapat 404', async () => {
-		expect((await tandaiDibaca(db, 3, 99)).status).toBe(404);
+		expect((await markAsRead(db, 3, 99)).status).toBe(404);
 	});
 });

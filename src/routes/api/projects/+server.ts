@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { buatProyek, daftarProyek } from '#lib/server/projects.ts';
+import { createProject, listProjects } from '#lib/server/projects.ts';
 
 export async function GET({ locals }) {
 	if (!locals.user) {
 		return json({ pesan: 'Belum login' }, { status: 401 });
 	}
 
-	return json(await daftarProyek(getDb(env.DB), locals.user));
+	return json(await listProjects(getDb(env.DB), locals.user));
 }
 
 export async function POST({ request, locals }) {
@@ -21,7 +21,7 @@ export async function POST({ request, locals }) {
 		clientId?: unknown;
 		deadline?: unknown;
 	};
-	const hasil = await buatProyek(env.DB, locals.user, body);
+	const hasil = await createProject(env.DB, locals.user, body);
 
 	return json(hasil.body, { status: hasil.status });
 }

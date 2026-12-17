@@ -1,13 +1,13 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { milestone, projectMember, task, user as tabelUser } from './db/schema.ts';
-import { tanggalValid } from './projects.ts';
-import { ambilTugas } from './tasks.ts';
+import { isValidDate } from './projects.ts';
+import { getTask } from './tasks.ts';
 
-type Pengguna = { id: number; role: string; clientId: number | null };
-type Nilai = string | number | null;
+type AppUser = { id: number; role: string; clientId: number | null };
+type FieldValue = string | number | null;
 
-const KOLOM = {
+const COLUMNS = {
 	title: 'title',
 	description: 'description',
 	priority: 'priority',
@@ -15,19 +15,19 @@ const KOLOM = {
 	assigneeId: 'assignee_id',
 	milestoneId: 'milestone_id'
 } as const;
-type Kunci = keyof typeof KOLOM;
+type FieldKey = keyof typeof COLUMNS;
 
-const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'];
+const PRIORITIES = ['Rendah', 'Sedang', 'Tinggi'];
 
-export async function ubahTugas(
+export async function updateTask(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	id: number,
 	input: Record<string, unknown>
 ) {
 	const db = getDb(d1);
 
-	const t = await ambilTugas(db, user, id);
+	const t = await getTask(db, user, id);
 	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
 
 	if (user.role !== 'Admin' && user.role !== 'PM') {
@@ -43,7 +43,7 @@ export async function ubahTugas(
 		return { status: 422, body: { pesan: 'Task yang sudah Approved tidak bisa diubah' } };
 	}
 
-	const baru: Partial<Record<Kunci, Nilai>> = {};
+	const baru: Partial<Record<FieldKey, FieldValue>> = {};
 
 	if (input.title !== undefined) {
 		const v = input.title;
@@ -63,7 +63,7 @@ export async function ubahTugas(
 
 	if (input.priority !== undefined) {
 		const v = input.priority;
-		if (typeof v !== 'string' || !PRIORITAS.includes(v)) {
+		if (typeof v !== 'string' || !PRIORITIES.includes(v)) {
 			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
 		}
 		baru.priority = v;
@@ -71,7 +71,7 @@ export async function ubahTugas(
 
 	if (input.dueDate !== undefined) {
 		const v = input.dueDate;
-		if (v !== null && (typeof v !== 'string' || !tanggalValid(v))) {
+		if (v !== null && (typeof v !== 'string' || !isValidDate(v))) {
 			return { status: 400, body: { pesan: 'dueDate harus YYYY-MM-DD atau null' } };
 		}
 		baru.dueDate = v;
@@ -115,7 +115,7 @@ export async function ubahTugas(
 		baru.milestoneId = v;
 	}
 
-	const lama: Record<Kunci, Nilai> = {
+	const lama: Record<FieldKey, FieldValue> = {
 		title: t.title,
 		description: t.description,
 		priority: t.priority,
@@ -123,7 +123,7 @@ export async function ubahTugas(
 		assigneeId: t.assigneeId,
 		milestoneId: t.milestoneId
 	};
-	const berubah = (Object.keys(baru) as Kunci[]).filter((k) => baru[k] !== lama[k]);
+	const berubah = (Object.keys(baru) as FieldKey[]).filter((k) => baru[k] !== lama[k]);
 	if (berubah.length === 0) {
 		return { status: 400, body: { pesan: 'Tidak ada perubahan yang diminta' } };
 	}
@@ -132,8 +132,8 @@ export async function ubahTugas(
 		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
 	}
 
-	const sebelum: Record<string, Nilai> = {};
-	const sesudah: Record<string, Nilai> = {};
+	const sebelum: Record<string, FieldValue> = {};
+	const sesudah: Record<string, FieldValue> = {};
 	for (const k of berubah) {
 		sebelum[k] = lama[k];
 		sesudah[k] = baru[k] ?? null;
@@ -174,7 +174,7 @@ export async function ubahTugas(
 		);
 	}
 
-	const set = berubah.map((k) => `${KOLOM[k]} = ?`).join(', ');
+	const set = berubah.map((k) => `${COLUMNS[k]} = ?`).join(', ');
 	const nilai = berubah.map((k) => baru[k] ?? null);
 	perintah.push(
 		d1

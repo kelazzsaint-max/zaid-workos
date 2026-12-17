@@ -11,8 +11,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { ubahTugas } from './update-task.ts';
+import { projectLog } from './tasks.ts';
+import { updateTask } from './update-task.ts';
 
 const db = getDb(env.DB);
 
@@ -20,7 +20,7 @@ const pm = { id: 2, role: 'PM', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
-async function ambil(id: number) {
+async function fetchTask(id: number) {
 	const [t] = await db.select().from(task).where(eq(task.id, id));
 	return t;
 }
@@ -61,13 +61,13 @@ beforeEach(async () => {
 
 describe('ubah task (database)', () => {
 	it('PM mengganti assignee dan deadline: tersimpan, versi naik, log dan notifikasi tercatat', async () => {
-		const hasil = await ubahTugas(env.DB, pm, 1, {
+		const hasil = await updateTask(env.DB, pm, 1, {
 			version: 1,
 			assigneeId: 6,
 			dueDate: '2026-12-25'
 		});
-		const t = await ambil(1);
-		const log = await logProyek(db, 1);
+		const t = await fetchTask(1);
+		const log = await projectLog(db, 1);
 		const notif = await db.select().from(notification).where(eq(notification.userId, 6));
 
 		expect(hasil.status).toBe(200);
@@ -81,63 +81,63 @@ describe('ubah task (database)', () => {
 	});
 
 	it('mengubah prioritas saja tidak membuat notifikasi', async () => {
-		const hasil = await ubahTugas(env.DB, pm, 1, { version: 1, priority: 'Tinggi' });
+		const hasil = await updateTask(env.DB, pm, 1, { version: 1, priority: 'Tinggi' });
 
 		expect(hasil.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('Developer tidak boleh mengubah task (403)', async () => {
-		const hasil = await ubahTugas(env.DB, dev, 1, { version: 1, priority: 'Tinggi' });
+		const hasil = await updateTask(env.DB, dev, 1, { version: 1, priority: 'Tinggi' });
 
 		expect(hasil.status).toBe(403);
-		expect((await ambil(1)).priority).toBe('Sedang');
+		expect((await fetchTask(1)).priority).toBe('Sedang');
 	});
 
 	it('Client dari klien lain mendapat 404', async () => {
-		expect((await ubahTugas(env.DB, client2, 1, { version: 1, priority: 'Tinggi' })).status).toBe(
+		expect((await updateTask(env.DB, client2, 1, { version: 1, priority: 'Tinggi' })).status).toBe(
 			404
 		);
 	});
 
 	it('version usang ditolak 409 dan data tidak berubah', async () => {
-		const hasil = await ubahTugas(env.DB, pm, 1, { version: 9, priority: 'Tinggi' });
+		const hasil = await updateTask(env.DB, pm, 1, { version: 9, priority: 'Tinggi' });
 
 		expect(hasil.status).toBe(409);
-		expect((await ambil(1)).priority).toBe('Sedang');
-		expect((await logProyek(db, 1)).length).toBe(0);
+		expect((await fetchTask(1)).priority).toBe('Sedang');
+		expect((await projectLog(db, 1)).length).toBe(0);
 	});
 
 	it('dua perubahan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
 		const hasil = await Promise.all([
-			ubahTugas(env.DB, pm, 1, { version: 1, priority: 'Tinggi' }),
-			ubahTugas(env.DB, pm, 1, { version: 1, priority: 'Rendah' })
+			updateTask(env.DB, pm, 1, { version: 1, priority: 'Tinggi' }),
+			updateTask(env.DB, pm, 1, { version: 1, priority: 'Rendah' })
 		]);
 
 		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
-		expect((await ambil(1)).version).toBe(2);
-		expect((await logProyek(db, 1)).length).toBe(1);
+		expect((await fetchTask(1)).version).toBe(2);
+		expect((await projectLog(db, 1)).length).toBe(1);
 	});
 
 	it('task yang sudah Approved tidak bisa diubah (422)', async () => {
-		expect((await ubahTugas(env.DB, pm, 2, { version: 1, priority: 'Tinggi' })).status).toBe(422);
+		expect((await updateTask(env.DB, pm, 2, { version: 1, priority: 'Tinggi' })).status).toBe(422);
 	});
 
 	it('assignee yang bukan anggota proyek ditolak 422', async () => {
-		expect((await ubahTugas(env.DB, pm, 1, { version: 1, assigneeId: 8 })).status).toBe(422);
+		expect((await updateTask(env.DB, pm, 1, { version: 1, assigneeId: 8 })).status).toBe(422);
 	});
 
 	it('permintaan tanpa perubahan nyata ditolak 400', async () => {
-		expect((await ubahTugas(env.DB, pm, 1, { version: 1, priority: 'Sedang' })).status).toBe(400);
+		expect((await updateTask(env.DB, pm, 1, { version: 1, priority: 'Sedang' })).status).toBe(400);
 	});
 
 	it('format dueDate yang salah ditolak 400', async () => {
-		expect((await ubahTugas(env.DB, pm, 1, { version: 1, dueDate: '25-12-2026' })).status).toBe(
+		expect((await updateTask(env.DB, pm, 1, { version: 1, dueDate: '25-12-2026' })).status).toBe(
 			400
 		);
 	});
 
 	it('version yang tidak diisi ditolak 400', async () => {
-		expect((await ubahTugas(env.DB, pm, 1, { priority: 'Tinggi' })).status).toBe(400);
+		expect((await updateTask(env.DB, pm, 1, { priority: 'Tinggi' })).status).toBe(400);
 	});
 });

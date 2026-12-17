@@ -12,8 +12,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { putuskan } from './review.ts';
+import { projectLog } from './tasks.ts';
+import { decide } from './review.ts';
 
 const db = getDb(env.DB);
 
@@ -21,12 +21,12 @@ const dev = { id: 3, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
-async function ambil(id: number) {
+async function fetchTask(id: number) {
 	const [t] = await db.select().from(task).where(eq(task.id, id));
 	return t;
 }
 
-async function keputusan(taskId: number) {
+async function decisionsOf(taskId: number) {
 	return db.select().from(approval).where(eq(approval.taskId, taskId));
 }
 
@@ -65,10 +65,10 @@ beforeEach(async () => {
 
 describe('review klien (database)', () => {
 	it('Client pemilik bisa approve: status, versi, keputusan, dan log tercatat', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Approved', 1, null);
-		const t = await ambil(2);
-		const riwayat = await keputusan(2);
-		const log = await logProyek(db, 1);
+		const hasil = await decide(env.DB, client1, 2, 'Approved', 1, null);
+		const t = await fetchTask(2);
+		const riwayat = await decisionsOf(2);
+		const log = await projectLog(db, 1);
 
 		expect(hasil.status).toBe(200);
 		expect(t.status).toBe('Approved');
@@ -81,49 +81,49 @@ describe('review klien (database)', () => {
 	});
 
 	it('minta revisi dengan alasan: alasan tersimpan di riwayat', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Revision', 1, 'Warna logo kurang sesuai');
-		const riwayat = await keputusan(2);
+		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Warna logo kurang sesuai');
+		const riwayat = await decisionsOf(2);
 
 		expect(hasil.status).toBe(200);
-		expect((await ambil(2)).status).toBe('Revision');
+		expect((await fetchTask(2)).status).toBe('Revision');
 		expect(riwayat[0].reason).toBe('Warna logo kurang sesuai');
 	});
 
 	it('minta revisi tanpa alasan ditolak 422 dan tidak mengubah apa pun', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Revision', 1, '   ');
+		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, '   ');
 
 		expect(hasil.status).toBe(422);
-		expect((await ambil(2)).status).toBe('In Review');
-		expect((await keputusan(2)).length).toBe(0);
+		expect((await fetchTask(2)).status).toBe('In Review');
+		expect((await decisionsOf(2)).length).toBe(0);
 	});
 
 	it('Developer tidak boleh memutuskan (403)', async () => {
-		expect((await putuskan(env.DB, dev, 2, 'Approved', 1, null)).status).toBe(403);
+		expect((await decide(env.DB, dev, 2, 'Approved', 1, null)).status).toBe(403);
 	});
 
 	it('Client dari klien lain mendapat 404', async () => {
-		expect((await putuskan(env.DB, client2, 2, 'Approved', 1, null)).status).toBe(404);
+		expect((await decide(env.DB, client2, 2, 'Approved', 1, null)).status).toBe(404);
 	});
 
 	it('task yang bukan In Review ditolak 422', async () => {
-		expect((await putuskan(env.DB, client1, 1, 'Approved', 1, null)).status).toBe(422);
+		expect((await decide(env.DB, client1, 1, 'Approved', 1, null)).status).toBe(422);
 	});
 
 	it('version usang ditolak 409 dan tidak menambah keputusan', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Approved', 99, null);
+		const hasil = await decide(env.DB, client1, 2, 'Approved', 99, null);
 
 		expect(hasil.status).toBe(409);
-		expect((await keputusan(2)).length).toBe(0);
+		expect((await decisionsOf(2)).length).toBe(0);
 	});
 
 	it('dua keputusan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
 		const hasil = await Promise.all([
-			putuskan(env.DB, client1, 2, 'Approved', 1, null),
-			putuskan(env.DB, client1, 2, 'Revision', 1, 'Perlu perbaikan')
+			decide(env.DB, client1, 2, 'Approved', 1, null),
+			decide(env.DB, client1, 2, 'Revision', 1, 'Perlu perbaikan')
 		]);
 
 		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
-		expect((await keputusan(2)).length).toBe(1);
-		expect((await logProyek(db, 1)).length).toBe(1);
+		expect((await decisionsOf(2)).length).toBe(1);
+		expect((await projectLog(db, 1)).length).toBe(1);
 	});
 });

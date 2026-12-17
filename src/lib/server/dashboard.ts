@@ -1,12 +1,12 @@
 import { asc, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
 import { project, task } from './db/schema.ts';
-import { idProyekBerhak } from './tasks.ts';
+import { allowedProjectIds } from './tasks.ts';
 
 type Db = ReturnType<typeof getDb>;
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-type RingkasProyek = {
+type ProjectSummary = {
 	id: number;
 	name: string;
 	deadline: string;
@@ -15,7 +15,7 @@ type RingkasProyek = {
 	persenSelesai: number;
 };
 
-type RingkasTugas = {
+type TaskSummary = {
 	id: number;
 	title: string;
 	projectId: number;
@@ -24,19 +24,19 @@ type RingkasTugas = {
 	dueDate: string | null;
 };
 
-type HasilDashboard = {
-	proyek: RingkasProyek[];
-	tugasTerlambat: RingkasTugas[];
-	pekerjaanAktif: RingkasTugas[];
+type DashboardResult = {
+	proyek: ProjectSummary[];
+	tugasTerlambat: TaskSummary[];
+	pekerjaanAktif: TaskSummary[];
 };
 
-const STATUS_AKTIF: string[] = ['In Progress', 'In Review', 'Revision'];
+const ACTIVE_STATUSES: string[] = ['In Progress', 'In Review', 'Revision'];
 
-export async function dashboard(db: Db, user: Pengguna, hariIni: string): Promise<HasilDashboard> {
-	const ids = await idProyekBerhak(db, user);
+export async function dashboard(db: Db, user: AppUser, hariIni: string): Promise<DashboardResult> {
+	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return { proyek: [], tugasTerlambat: [], pekerjaanAktif: [] };
 
-	const daftarProyek = await db
+	const listProjects = await db
 		.select()
 		.from(project)
 		.where(inArray(project.id, ids))
@@ -47,7 +47,7 @@ export async function dashboard(db: Db, user: Pengguna, hariIni: string): Promis
 		.where(inArray(task.projectId, ids))
 		.orderBy(asc(task.id));
 
-	const proyek = daftarProyek.map((p) => {
+	const proyek = listProjects.map((p) => {
 		const milik = semuaTugas.filter((t) => t.projectId === p.id);
 		const disetujui = milik.filter((t) => t.status === 'Approved').length;
 
@@ -61,7 +61,7 @@ export async function dashboard(db: Db, user: Pengguna, hariIni: string): Promis
 		};
 	});
 
-	const ringkas = (t: (typeof semuaTugas)[number]): RingkasTugas => ({
+	const ringkas = (t: (typeof semuaTugas)[number]): TaskSummary => ({
 		id: t.id,
 		title: t.title,
 		projectId: t.projectId,
@@ -73,7 +73,7 @@ export async function dashboard(db: Db, user: Pengguna, hariIni: string): Promis
 	const tugasTerlambat = semuaTugas
 		.filter((t) => t.dueDate !== null && t.dueDate < hariIni && t.status !== 'Approved')
 		.map(ringkas);
-	const pekerjaanAktif = semuaTugas.filter((t) => STATUS_AKTIF.includes(t.status)).map(ringkas);
+	const pekerjaanAktif = semuaTugas.filter((t) => ACTIVE_STATUSES.includes(t.status)).map(ringkas);
 
 	return { proyek, tugasTerlambat, pekerjaanAktif };
 }

@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, milestone, project, projectMember, task, user } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { buatMilestone, daftarMilestone } from './milestone.ts';
+import { projectLog } from './tasks.ts';
+import { createMilestone, listMilestones } from './milestone.ts';
 
 const db = getDb(env.DB);
 
@@ -52,13 +52,13 @@ beforeEach(async () => {
 
 describe('milestone (database)', () => {
 	it('PM anggota membuat milestone: tersimpan dan log tercatat', async () => {
-		const hasil = await buatMilestone(env.DB, pm, 1, {
+		const hasil = await createMilestone(env.DB, pm, 1, {
 			title: 'Rilis Beta',
 			dueDate: '2027-01-15'
 		});
 		const id = (hasil.body as { id: number }).id;
 		const [m] = await db.select().from(milestone).where(eq(milestone.id, id));
-		const log = await logProyek(db, 1);
+		const log = await projectLog(db, 1);
 
 		expect(hasil.status).toBe(201);
 		expect(m.title).toBe('Rilis Beta');
@@ -69,28 +69,28 @@ describe('milestone (database)', () => {
 	});
 
 	it('Developer anggota tidak boleh membuat milestone (403)', async () => {
-		const hasil = await buatMilestone(env.DB, dev, 1, { title: 'X' });
+		const hasil = await createMilestone(env.DB, dev, 1, { title: 'X' });
 
 		expect(hasil.status).toBe(403);
 		expect((await db.select().from(milestone)).length).toBe(1);
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await buatMilestone(env.DB, pmLuar, 1, { title: 'X' })).status).toBe(404);
+		expect((await createMilestone(env.DB, pmLuar, 1, { title: 'X' })).status).toBe(404);
 	});
 
 	it('title kosong ditolak 400', async () => {
-		expect((await buatMilestone(env.DB, pm, 1, { title: '  ' })).status).toBe(400);
+		expect((await createMilestone(env.DB, pm, 1, { title: '  ' })).status).toBe(400);
 	});
 
 	it('format dueDate yang salah ditolak 400', async () => {
-		expect((await buatMilestone(env.DB, pm, 1, { title: 'X', dueDate: '15-01-2027' })).status).toBe(
-			400
-		);
+		expect(
+			(await createMilestone(env.DB, pm, 1, { title: 'X', dueDate: '15-01-2027' })).status
+		).toBe(400);
 	});
 
 	it('daftar milestone memuat progres: jumlah task dan jumlah Approved', async () => {
-		const hasil = await daftarMilestone(db, client1, 1);
+		const hasil = await listMilestones(db, client1, 1);
 
 		expect(hasil?.length).toBe(1);
 		expect(hasil?.[0].jumlahTask).toBe(3);
@@ -98,6 +98,6 @@ describe('milestone (database)', () => {
 	});
 
 	it('Client dari klien lain tidak bisa melihat daftar milestone (null)', async () => {
-		expect(await daftarMilestone(db, client2, 1)).toBeNull();
+		expect(await listMilestones(db, client2, 1)).toBeNull();
 	});
 });

@@ -1,11 +1,11 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { milestone, projectMember, task, user as tabelUser } from './db/schema.ts';
-import { punyaAkses } from './access.ts';
-import { tanggalValid } from './projects.ts';
+import { hasAccess } from './access.ts';
+import { isValidDate } from './projects.ts';
 
-type Pengguna = { id: number; role: string; clientId: number | null };
-type Masukan = {
+type AppUser = { id: number; role: string; clientId: number | null };
+type TaskInput = {
 	title?: unknown;
 	description?: unknown;
 	priority?: unknown;
@@ -14,13 +14,18 @@ type Masukan = {
 	milestoneId?: unknown;
 };
 
-const PRIORITAS = ['Rendah', 'Sedang', 'Tinggi'] as const;
-type Prioritas = (typeof PRIORITAS)[number];
+const PRIORITIES = ['Rendah', 'Sedang', 'Tinggi'] as const;
+type Priority = (typeof PRIORITIES)[number];
 
-export async function buatTugas(d1: D1Database, user: Pengguna, projectId: number, input: Masukan) {
+export async function createTask(
+	d1: D1Database,
+	user: AppUser,
+	projectId: number,
+	input: TaskInput
+) {
 	const db = getDb(d1);
 
-	if (!(await punyaAkses(db, user, projectId))) {
+	if (!(await hasAccess(db, user, projectId))) {
 		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {
@@ -32,17 +37,17 @@ export async function buatTugas(d1: D1Database, user: Pengguna, projectId: numbe
 
 	const deskripsi = typeof input.description === 'string' ? input.description : null;
 
-	let prioritas: Prioritas = 'Sedang';
+	let prioritas: Priority = 'Sedang';
 	if (input.priority !== undefined) {
-		if (!PRIORITAS.includes(input.priority as Prioritas)) {
+		if (!PRIORITIES.includes(input.priority as Priority)) {
 			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
 		}
-		prioritas = input.priority as Prioritas;
+		prioritas = input.priority as Priority;
 	}
 
 	let dueDate: string | null = null;
 	if (input.dueDate !== undefined && input.dueDate !== null) {
-		if (typeof input.dueDate !== 'string' || !tanggalValid(input.dueDate)) {
+		if (typeof input.dueDate !== 'string' || !isValidDate(input.dueDate)) {
 			return { status: 400, body: { pesan: 'dueDate harus berformat YYYY-MM-DD' } };
 		}
 		dueDate = input.dueDate;

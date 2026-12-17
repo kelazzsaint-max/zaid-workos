@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { putuskan } from '#lib/server/review.ts';
+import { decide } from '#lib/server/review.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
@@ -12,7 +12,7 @@ export async function POST({ params, request, locals }) {
 		reason?: unknown;
 	};
 	const alasan = typeof body.reason === 'string' ? body.reason : null;
-	const hasil = await putuskan(
+	const hasil = await decide(
 		env.DB,
 		locals.user,
 		Number(params.id),

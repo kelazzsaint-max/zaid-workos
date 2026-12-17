@@ -11,8 +11,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { ubahStatus } from './change-status.ts';
+import { projectLog } from './tasks.ts';
+import { changeStatus } from './change-status.ts';
 
 const db = getDb(env.DB);
 
@@ -20,7 +20,7 @@ const dev = { id: 3, role: 'Developer', clientId: null };
 const devLain = { id: 6, role: 'Developer', clientId: null };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
-async function ambil(id: number) {
+async function fetchTask(id: number) {
 	const [t] = await db.select().from(task).where(eq(task.id, id));
 	return t;
 }
@@ -61,9 +61,9 @@ beforeEach(async () => {
 
 describe('ubah status task (database, tantangan A2 dan A3)', () => {
 	it('Developer yang di-assign berhasil, versi naik, dan log tercatat', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 1, 'In Progress', 1);
-		const t = await ambil(1);
-		const log = await logProyek(db, 1);
+		const hasil = await changeStatus(env.DB, dev, 1, 'In Progress', 1);
+		const t = await fetchTask(1);
+		const log = await projectLog(db, 1);
 
 		expect(hasil.status).toBe(200);
 		expect(t.status).toBe('In Progress');
@@ -75,49 +75,49 @@ describe('ubah status task (database, tantangan A2 dan A3)', () => {
 	});
 
 	it('Approved dikembalikan ke In Progress ditolak 422, data dan log tidak berubah', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 3, 'In Progress', 1);
+		const hasil = await changeStatus(env.DB, dev, 3, 'In Progress', 1);
 
 		expect(hasil.status).toBe(422);
-		expect((await ambil(3)).status).toBe('Approved');
-		expect((await logProyek(db, 1)).length).toBe(0);
+		expect((await fetchTask(3)).status).toBe('Approved');
+		expect((await projectLog(db, 1)).length).toBe(0);
 	});
 
 	it('Client dari klien lain mendapat 404', async () => {
-		expect((await ubahStatus(env.DB, client2, 1, 'In Progress', 1)).status).toBe(404);
+		expect((await changeStatus(env.DB, client2, 1, 'In Progress', 1)).status).toBe(404);
 	});
 
 	it('Developer yang bukan assignee ditolak 403', async () => {
-		expect((await ubahStatus(env.DB, devLain, 1, 'In Progress', 1)).status).toBe(403);
+		expect((await changeStatus(env.DB, devLain, 1, 'In Progress', 1)).status).toBe(403);
 	});
 
 	it('Developer tidak boleh approve lewat pintu status', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 2, 'Approved', 1);
+		const hasil = await changeStatus(env.DB, dev, 2, 'Approved', 1);
 
 		expect(hasil.status).toBe(403);
-		expect((await ambil(2)).status).toBe('In Review');
+		expect((await fetchTask(2)).status).toBe('In Review');
 	});
 
 	it('version usang ditolak 409 dan tidak menimpa perubahan pertama', async () => {
-		await ubahStatus(env.DB, dev, 1, 'In Progress', 1);
-		const hasil = await ubahStatus(env.DB, dev, 1, 'In Review', 1);
+		await changeStatus(env.DB, dev, 1, 'In Progress', 1);
+		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 1);
 
 		expect(hasil.status).toBe(409);
-		expect((await ambil(1)).status).toBe('In Progress');
-		expect((await logProyek(db, 1)).length).toBe(1);
+		expect((await fetchTask(1)).status).toBe('In Progress');
+		expect((await projectLog(db, 1)).length).toBe(1);
 	});
 
 	it('dua permintaan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
 		const hasil = await Promise.all([
-			ubahStatus(env.DB, dev, 1, 'In Progress', 1),
-			ubahStatus(env.DB, dev, 1, 'In Progress', 1)
+			changeStatus(env.DB, dev, 1, 'In Progress', 1),
+			changeStatus(env.DB, dev, 1, 'In Progress', 1)
 		]);
 
 		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
-		expect((await ambil(1)).version).toBe(2);
-		expect((await logProyek(db, 1)).length).toBe(1);
+		expect((await fetchTask(1)).version).toBe(2);
+		expect((await projectLog(db, 1)).length).toBe(1);
 	});
 
 	it('version yang tidak diisi ditolak 400', async () => {
-		expect((await ubahStatus(env.DB, dev, 1, 'In Progress', undefined)).status).toBe(400);
+		expect((await changeStatus(env.DB, dev, 1, 'In Progress', undefined)).status).toBe(400);
 	});
 });

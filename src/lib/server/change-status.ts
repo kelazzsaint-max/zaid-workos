@@ -1,21 +1,21 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { project, task } from './db/schema.ts';
-import { ambilTugas } from './tasks.ts';
+import { getTask } from './tasks.ts';
 import { bolehOlehRole, bolehPindah } from '../status.ts';
 
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-export async function ubahStatus(
+export async function changeStatus(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	id: number,
 	toStatus: string,
 	version: unknown
 ) {
 	const db = getDb(d1);
 
-	const t = await ambilTugas(db, user, id);
+	const t = await getTask(db, user, id);
 	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
 
 	if (typeof version !== 'number') {

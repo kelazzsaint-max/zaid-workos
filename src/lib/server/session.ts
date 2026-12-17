@@ -4,9 +4,9 @@ import { session, user } from './db/schema.ts';
 
 type Db = ReturnType<typeof getDb>;
 
-const MASA_BERLAKU_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-export async function buatSesi(db: Db, userId: number): Promise<string> {
+export async function createSession(db: Db, userId: number): Promise<string> {
 	const id = crypto.randomUUID();
 	const sekarang = new Date();
 
@@ -14,13 +14,13 @@ export async function buatSesi(db: Db, userId: number): Promise<string> {
 		id,
 		userId,
 		createdAt: sekarang.toISOString(),
-		expiresAt: new Date(sekarang.getTime() + MASA_BERLAKU_MS).toISOString()
+		expiresAt: new Date(sekarang.getTime() + SESSION_TTL_MS).toISOString()
 	});
 
 	return id;
 }
 
-export async function penggunaDariSesi(db: Db, token: string) {
+export async function getUserFromSession(db: Db, token: string) {
 	const [baris] = await db
 		.select({ id: user.id, nama: user.name, role: user.role, clientId: user.clientId })
 		.from(session)
@@ -31,6 +31,6 @@ export async function penggunaDariSesi(db: Db, token: string) {
 	return baris ?? null;
 }
 
-export async function hapusSesi(db: Db, token: string): Promise<void> {
+export async function deleteSession(db: Db, token: string): Promise<void> {
 	await db.delete(session).where(eq(session.id, token));
 }

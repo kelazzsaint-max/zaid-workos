@@ -1,33 +1,33 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { client, project, projectMember, user as tabelUser } from './db/schema.ts';
-import { punyaAkses } from './access.ts';
-import { idProyekBerhak } from './tasks.ts';
+import { hasAccess } from './access.ts';
+import { allowedProjectIds } from './tasks.ts';
 
 type Db = ReturnType<typeof getDb>;
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-export function tanggalValid(teks: string): boolean {
+export function isValidDate(teks: string): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(teks) && !Number.isNaN(Date.parse(teks));
 }
 
-export async function daftarProyek(db: Db, user: Pengguna) {
-	const ids = await idProyekBerhak(db, user);
+export async function listProjects(db: Db, user: AppUser) {
+	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return [];
 
 	return db.select().from(project).where(inArray(project.id, ids)).orderBy(asc(project.id));
 }
 
-export async function ambilProyek(db: Db, user: Pengguna, id: number) {
-	if (!(await punyaAkses(db, user, id))) return null;
+export async function getProject(db: Db, user: AppUser, id: number) {
+	if (!(await hasAccess(db, user, id))) return null;
 
 	const [p] = await db.select().from(project).where(eq(project.id, id)).limit(1);
 	return p ?? null;
 }
 
-export async function buatProyek(
+export async function createProject(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	input: { name?: unknown; clientId?: unknown; deadline?: unknown }
 ) {
 	if (user.role !== 'Admin' && user.role !== 'PM') {
@@ -36,7 +36,7 @@ export async function buatProyek(
 
 	const nama = typeof input.name === 'string' ? input.name.trim() : '';
 	const deadline = typeof input.deadline === 'string' ? input.deadline : '';
-	if (nama === '' || typeof input.clientId !== 'number' || !tanggalValid(deadline)) {
+	if (nama === '' || typeof input.clientId !== 'number' || !isValidDate(deadline)) {
 		return {
 			status: 400,
 			body: { pesan: 'name, clientId, dan deadline (YYYY-MM-DD) wajib diisi' }
@@ -80,15 +80,15 @@ export async function buatProyek(
 	return { status: 201, body: baru };
 }
 
-export async function tambahAnggota(
+export async function addMember(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	projectId: number,
 	userIdBaru: unknown
 ) {
 	const db = getDb(d1);
 
-	if (!(await punyaAkses(db, user, projectId))) {
+	if (!(await hasAccess(db, user, projectId))) {
 		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {

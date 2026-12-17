@@ -1,14 +1,14 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
-import { daftarKomentar, tulisKomentar } from '#lib/server/comments.ts';
+import { listComments, writeComment } from '#lib/server/comments.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {
 		return json({ pesan: 'Belum login' }, { status: 401 });
 	}
 
-	const hasil = await daftarKomentar(getDb(env.DB), locals.user, Number(params.id));
+	const hasil = await listComments(getDb(env.DB), locals.user, Number(params.id));
 	if (hasil === null) {
 		return json({ pesan: 'Task tidak ditemukan' }, { status: 404 });
 	}
@@ -22,7 +22,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { body?: unknown };
-	const hasil = await tulisKomentar(getDb(env.DB), locals.user, Number(params.id), body.body);
+	const hasil = await writeComment(getDb(env.DB), locals.user, Number(params.id), body.body);
 
 	return json(hasil.body, { status: hasil.status });
 }

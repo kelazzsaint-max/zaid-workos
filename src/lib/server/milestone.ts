@@ -1,14 +1,14 @@
 import { asc, eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { milestone, task } from './db/schema.ts';
-import { punyaAkses } from './access.ts';
-import { tanggalValid } from './projects.ts';
+import { hasAccess } from './access.ts';
+import { isValidDate } from './projects.ts';
 
 type Db = ReturnType<typeof getDb>;
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-export async function daftarMilestone(db: Db, user: Pengguna, projectId: number) {
-	if (!(await punyaAkses(db, user, projectId))) return null;
+export async function listMilestones(db: Db, user: AppUser, projectId: number) {
+	if (!(await hasAccess(db, user, projectId))) return null;
 
 	const daftar = await db
 		.select()
@@ -30,15 +30,15 @@ export async function daftarMilestone(db: Db, user: Pengguna, projectId: number)
 	});
 }
 
-export async function buatMilestone(
+export async function createMilestone(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	projectId: number,
 	input: { title?: unknown; dueDate?: unknown }
 ) {
 	const db = getDb(d1);
 
-	if (!(await punyaAkses(db, user, projectId))) {
+	if (!(await hasAccess(db, user, projectId))) {
 		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {
@@ -50,7 +50,7 @@ export async function buatMilestone(
 
 	let dueDate: string | null = null;
 	if (input.dueDate !== undefined && input.dueDate !== null) {
-		if (typeof input.dueDate !== 'string' || !tanggalValid(input.dueDate)) {
+		if (typeof input.dueDate !== 'string' || !isValidDate(input.dueDate)) {
 			return { status: 400, body: { pesan: 'dueDate harus berformat YYYY-MM-DD' } };
 		}
 		dueDate = input.dueDate;

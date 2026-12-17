@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { ubahStatus } from '#lib/server/change-status.ts';
+import { changeStatus } from '#lib/server/change-status.ts';
 
 export async function PATCH({ params, request, locals }) {
 	if (!locals.user) {
@@ -12,7 +12,7 @@ export async function PATCH({ params, request, locals }) {
 		version?: unknown;
 	};
 
-	const hasil = await ubahStatus(
+	const hasil = await changeStatus(
 		env.DB,
 		locals.user,
 		Number(params.id),

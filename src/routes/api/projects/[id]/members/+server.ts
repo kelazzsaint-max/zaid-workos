@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { tambahAnggota } from '#lib/server/projects.ts';
+import { addMember } from '#lib/server/projects.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
@@ -8,7 +8,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { userId?: unknown };
-	const hasil = await tambahAnggota(env.DB, locals.user, Number(params.id), body.userId);
+	const hasil = await addMember(env.DB, locals.user, Number(params.id), body.userId);
 
 	return json(hasil.body, { status: hasil.status });
 }

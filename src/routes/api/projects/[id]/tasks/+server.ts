@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
-import { buatTugas } from '#lib/server/create-task.ts';
+import { createTask } from '#lib/server/create-task.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
@@ -8,7 +8,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-	const hasil = await buatTugas(env.DB, locals.user, Number(params.id), body);
+	const hasil = await createTask(env.DB, locals.user, Number(params.id), body);
 
 	return json(hasil.body, { status: hasil.status });
 }

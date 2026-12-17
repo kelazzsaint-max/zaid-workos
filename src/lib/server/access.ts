@@ -3,9 +3,9 @@ import type { getDb } from './db/index.ts';
 import { project, projectMember } from './db/schema.ts';
 
 type Db = ReturnType<typeof getDb>;
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-export async function punyaAkses(db: Db, user: Pengguna, projectId: number): Promise<boolean> {
+export async function hasAccess(db: Db, user: AppUser, projectId: number): Promise<boolean> {
 	const [p] = await db.select().from(project).where(eq(project.id, projectId)).limit(1);
 	if (!p) return false;
 

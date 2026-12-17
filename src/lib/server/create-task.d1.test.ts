@@ -12,8 +12,8 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { buatTugas } from './create-task.ts';
+import { projectLog } from './tasks.ts';
+import { createTask } from './create-task.ts';
 
 const db = getDb(env.DB);
 
@@ -60,7 +60,7 @@ beforeEach(async () => {
 
 describe('buat task (database)', () => {
 	it('PM membuat task: tersimpan To Do versi 1, log dan notifikasi assignee tercatat', async () => {
-		const hasil = await buatTugas(env.DB, pm, 1, {
+		const hasil = await createTask(env.DB, pm, 1, {
 			title: 'Task Baru',
 			assigneeId: 3,
 			priority: 'Tinggi',
@@ -69,7 +69,7 @@ describe('buat task (database)', () => {
 		});
 		const t = hasil.body as { id: number };
 		const [tersimpan] = await db.select().from(task).where(eq(task.id, t.id));
-		const log = await logProyek(db, 1);
+		const log = await projectLog(db, 1);
 		const notif = await db.select().from(notification).where(eq(notification.userId, 3));
 
 		expect(hasil.status).toBe(201);
@@ -84,44 +84,44 @@ describe('buat task (database)', () => {
 	});
 
 	it('task tanpa assignee tidak membuat notifikasi', async () => {
-		const hasil = await buatTugas(env.DB, pm, 1, { title: 'Tanpa Pengerja' });
+		const hasil = await createTask(env.DB, pm, 1, { title: 'Tanpa Pengerja' });
 
 		expect(hasil.status).toBe(201);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('Developer tidak boleh membuat task (403)', async () => {
-		const hasil = await buatTugas(env.DB, dev, 1, { title: 'X' });
+		const hasil = await createTask(env.DB, dev, 1, { title: 'X' });
 
 		expect(hasil.status).toBe(403);
 		expect((await db.select().from(task)).length).toBe(0);
 	});
 
 	it('Client pemilik proyek tidak boleh membuat task (403)', async () => {
-		expect((await buatTugas(env.DB, client1, 1, { title: 'X' })).status).toBe(403);
+		expect((await createTask(env.DB, client1, 1, { title: 'X' })).status).toBe(403);
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await buatTugas(env.DB, pmLain, 1, { title: 'X' })).status).toBe(404);
+		expect((await createTask(env.DB, pmLain, 1, { title: 'X' })).status).toBe(404);
 	});
 
 	it('title kosong ditolak 400', async () => {
-		expect((await buatTugas(env.DB, pm, 1, { title: '   ' })).status).toBe(400);
+		expect((await createTask(env.DB, pm, 1, { title: '   ' })).status).toBe(400);
 	});
 
 	it('priority yang tidak dikenal ditolak 400', async () => {
-		expect((await buatTugas(env.DB, pm, 1, { title: 'X', priority: 'Super' })).status).toBe(400);
+		expect((await createTask(env.DB, pm, 1, { title: 'X', priority: 'Super' })).status).toBe(400);
 	});
 
 	it('assignee yang bukan anggota proyek ditolak 422', async () => {
-		expect((await buatTugas(env.DB, pm, 1, { title: 'X', assigneeId: 6 })).status).toBe(422);
+		expect((await createTask(env.DB, pm, 1, { title: 'X', assigneeId: 6 })).status).toBe(422);
 	});
 
 	it('assignee yang bukan Developer ditolak 422', async () => {
-		expect((await buatTugas(env.DB, pm, 1, { title: 'X', assigneeId: 2 })).status).toBe(422);
+		expect((await createTask(env.DB, pm, 1, { title: 'X', assigneeId: 2 })).status).toBe(422);
 	});
 
 	it('milestone milik proyek lain ditolak 422', async () => {
-		expect((await buatTugas(env.DB, pm, 1, { title: 'X', milestoneId: 2 })).status).toBe(422);
+		expect((await createTask(env.DB, pm, 1, { title: 'X', milestoneId: 2 })).status).toBe(422);
 	});
 });

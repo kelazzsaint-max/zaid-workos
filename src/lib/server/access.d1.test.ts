@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, project, projectMember, user } from './db/schema.ts';
-import { punyaAkses } from './access.ts';
+import { hasAccess } from './access.ts';
 
 const db = getDb(env.DB);
 
@@ -39,28 +39,28 @@ beforeEach(async () => {
 	]);
 });
 
-describe('punyaAkses (database)', () => {
+describe('hasAccess (database)', () => {
 	it('Admin boleh melihat semua proyek', async () => {
-		expect(await punyaAkses(db, admin, 2)).toBe(true);
+		expect(await hasAccess(db, admin, 2)).toBe(true);
 	});
 
 	it('PM anggota boleh', async () => {
-		expect(await punyaAkses(db, pm, 1)).toBe(true);
+		expect(await hasAccess(db, pm, 1)).toBe(true);
 	});
 
 	it('Developer yang bukan anggota ditolak', async () => {
-		expect(await punyaAkses(db, dev, 2)).toBe(false);
+		expect(await hasAccess(db, dev, 2)).toBe(false);
 	});
 
 	it('Client pemilik proyek boleh', async () => {
-		expect(await punyaAkses(db, client1, 1)).toBe(true);
+		expect(await hasAccess(db, client1, 1)).toBe(true);
 	});
 
 	it('Client dari klien lain ditolak', async () => {
-		expect(await punyaAkses(db, client2, 1)).toBe(false);
+		expect(await hasAccess(db, client2, 1)).toBe(false);
 	});
 
 	it('proyek yang tidak ada ditolak', async () => {
-		expect(await punyaAkses(db, admin, 99)).toBe(false);
+		expect(await hasAccess(db, admin, 99)).toBe(false);
 	});
 });

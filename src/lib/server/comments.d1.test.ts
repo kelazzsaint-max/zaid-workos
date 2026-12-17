@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, comment, project, projectMember, task, user } from './db/schema.ts';
-import { daftarKomentar, tulisKomentar } from './comments.ts';
+import { listComments, writeComment } from './comments.ts';
 
 const db = getDb(env.DB);
 
@@ -43,7 +43,7 @@ beforeEach(async () => {
 
 describe('komentar task (database)', () => {
 	it('Client pemilik menulis komentar: tersimpan dengan penulis dan waktu', async () => {
-		const hasil = await tulisKomentar(db, client1, 1, '  Tolong perbaiki warnanya  ');
+		const hasil = await writeComment(db, client1, 1, '  Tolong perbaiki warnanya  ');
 		const [tersimpan] = await db.select().from(comment).where(eq(comment.taskId, 1));
 
 		expect(hasil.status).toBe(201);
@@ -53,44 +53,44 @@ describe('komentar task (database)', () => {
 	});
 
 	it('Developer anggota proyek boleh menulis komentar', async () => {
-		expect((await tulisKomentar(db, dev, 1, 'Siap, dikerjakan')).status).toBe(201);
+		expect((await writeComment(db, dev, 1, 'Siap, dikerjakan')).status).toBe(201);
 	});
 
 	it('Developer yang bukan anggota proyek mendapat 404 saat menulis', async () => {
-		const hasil = await tulisKomentar(db, devLuar, 1, 'Mengintip');
+		const hasil = await writeComment(db, devLuar, 1, 'Mengintip');
 
 		expect(hasil.status).toBe(404);
 		expect((await db.select().from(comment)).length).toBe(0);
 	});
 
 	it('Client dari klien lain tidak bisa membaca komentar (null)', async () => {
-		await tulisKomentar(db, client1, 1, 'Rahasia proyek');
+		await writeComment(db, client1, 1, 'Rahasia proyek');
 
-		expect(await daftarKomentar(db, client2, 1)).toBeNull();
+		expect(await listComments(db, client2, 1)).toBeNull();
 	});
 
 	it('komentar kosong ditolak 400 dan tidak tersimpan', async () => {
-		const hasil = await tulisKomentar(db, dev, 1, '   ');
+		const hasil = await writeComment(db, dev, 1, '   ');
 
 		expect(hasil.status).toBe(400);
 		expect((await db.select().from(comment)).length).toBe(0);
 	});
 
 	it('komentar lebih dari 2000 karakter ditolak 400', async () => {
-		expect((await tulisKomentar(db, dev, 1, 'a'.repeat(2001))).status).toBe(400);
+		expect((await writeComment(db, dev, 1, 'a'.repeat(2001))).status).toBe(400);
 	});
 
 	it('daftar komentar berurutan dan memuat nama penulis', async () => {
-		await tulisKomentar(db, dev, 1, 'Pertama');
-		await tulisKomentar(db, client1, 1, 'Kedua');
-		const hasil = await daftarKomentar(db, client1, 1);
+		await writeComment(db, dev, 1, 'Pertama');
+		await writeComment(db, client1, 1, 'Kedua');
+		const hasil = await listComments(db, client1, 1);
 
 		expect(hasil?.map((k) => k.body)).toEqual(['Pertama', 'Kedua']);
 		expect(hasil?.map((k) => k.penulis)).toEqual(['Dev', 'C1']);
 	});
 
 	it('task yang tidak ada: baca null, tulis 404', async () => {
-		expect(await daftarKomentar(db, dev, 99)).toBeNull();
-		expect((await tulisKomentar(db, dev, 99, 'Halo')).status).toBe(404);
+		expect(await listComments(db, dev, 99)).toBeNull();
+		expect((await writeComment(db, dev, 99, 'Halo')).status).toBe(404);
 	});
 });

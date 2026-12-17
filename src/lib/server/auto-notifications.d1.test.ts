@@ -12,15 +12,15 @@ import {
 	task,
 	user
 } from './db/schema.ts';
-import { putuskan } from './review.ts';
-import { ubahStatus } from './change-status.ts';
+import { decide } from './review.ts';
+import { changeStatus } from './change-status.ts';
 
 const db = getDb(env.DB);
 
 const dev = { id: 3, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 
-async function notifikasiUntuk(userId: number) {
+async function notificationsFor(userId: number) {
 	return db.select().from(notification).where(eq(notification.userId, userId));
 }
 
@@ -62,50 +62,50 @@ beforeEach(async () => {
 
 describe('notifikasi otomatis saat review (database)', () => {
 	it('task masuk In Review: semua Client milik klien proyek diberi tahu, klien lain tidak', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 1, 'In Review', 1);
+		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 1);
 
 		expect(hasil.status).toBe(200);
-		expect((await notifikasiUntuk(4)).map((n) => n.message)).toEqual([
+		expect((await notificationsFor(4)).map((n) => n.message)).toEqual([
 			'Task siap direview: Task 1'
 		]);
-		expect((await notifikasiUntuk(8)).length).toBe(1);
-		expect((await notifikasiUntuk(5)).length).toBe(0);
+		expect((await notificationsFor(8)).length).toBe(1);
+		expect((await notificationsFor(5)).length).toBe(0);
 	});
 
 	it('perpindahan lain (bukan ke In Review) tidak mengirim notifikasi', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 4, 'In Progress', 1);
+		const hasil = await changeStatus(env.DB, dev, 4, 'In Progress', 1);
 
 		expect(hasil.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('klien approve: assignee diberi tahu', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Approved', 1, null);
+		const hasil = await decide(env.DB, client1, 2, 'Approved', 1, null);
 
 		expect(hasil.status).toBe(200);
-		expect((await notifikasiUntuk(3)).map((n) => n.message)).toEqual([
+		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
 			'Task disetujui klien: Task 2'
 		]);
 	});
 
 	it('klien minta revisi: assignee diberi tahu', async () => {
-		const hasil = await putuskan(env.DB, client1, 2, 'Revision', 1, 'Perbaiki warna');
+		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Perbaiki warna');
 
 		expect(hasil.status).toBe(200);
-		expect((await notifikasiUntuk(3)).map((n) => n.message)).toEqual([
+		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
 			'Klien meminta revisi: Task 2'
 		]);
 	});
 
 	it('task tanpa assignee: keputusan tetap berhasil tanpa notifikasi', async () => {
-		const hasil = await putuskan(env.DB, client1, 3, 'Approved', 1, null);
+		const hasil = await decide(env.DB, client1, 3, 'Approved', 1, null);
 
 		expect(hasil.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('permintaan yang ditolak karena version usang tidak mengirim notifikasi', async () => {
-		const hasil = await ubahStatus(env.DB, dev, 1, 'In Review', 9);
+		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 9);
 
 		expect(hasil.status).toBe(409);
 		expect((await db.select().from(notification)).length).toBe(0);

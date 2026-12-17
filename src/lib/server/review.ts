@@ -1,13 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { task } from './db/schema.ts';
-import { ambilTugas } from './tasks.ts';
+import { getTask } from './tasks.ts';
 
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-export async function putuskan(
+export async function decide(
 	d1: D1Database,
-	user: Pengguna,
+	user: AppUser,
 	id: number,
 	decision: 'Approved' | 'Revision',
 	version: unknown,
@@ -15,7 +15,7 @@ export async function putuskan(
 ) {
 	const db = getDb(d1);
 
-	const t = await ambilTugas(db, user, id);
+	const t = await getTask(db, user, id);
 	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
 
 	if (user.role !== 'Client') {

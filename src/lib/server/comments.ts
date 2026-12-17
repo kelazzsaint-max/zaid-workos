@@ -1,15 +1,15 @@
 import { asc, eq } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
 import { comment, user as tabelUser } from './db/schema.ts';
-import { ambilTugas } from './tasks.ts';
+import { getTask } from './tasks.ts';
 
 type Db = ReturnType<typeof getDb>;
-type Pengguna = { id: number; role: string; clientId: number | null };
+type AppUser = { id: number; role: string; clientId: number | null };
 
-const BATAS_PANJANG = 2000;
+const MAX_LENGTH = 2000;
 
-export async function daftarKomentar(db: Db, user: Pengguna, taskId: number) {
-	const t = await ambilTugas(db, user, taskId);
+export async function listComments(db: Db, user: AppUser, taskId: number) {
+	const t = await getTask(db, user, taskId);
 	if (!t) return null;
 
 	return db
@@ -27,16 +27,16 @@ export async function daftarKomentar(db: Db, user: Pengguna, taskId: number) {
 		.orderBy(asc(comment.id));
 }
 
-export async function tulisKomentar(db: Db, user: Pengguna, taskId: number, isi: unknown) {
-	const t = await ambilTugas(db, user, taskId);
+export async function writeComment(db: Db, user: AppUser, taskId: number, isi: unknown) {
+	const t = await getTask(db, user, taskId);
 	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
 
 	const teks = typeof isi === 'string' ? isi.trim() : '';
 	if (teks === '') {
 		return { status: 400, body: { pesan: 'body wajib diisi' } };
 	}
-	if (teks.length > BATAS_PANJANG) {
-		return { status: 400, body: { pesan: `body maksimal ${BATAS_PANJANG} karakter` } };
+	if (teks.length > MAX_LENGTH) {
+		return { status: 400, body: { pesan: `body maksimal ${MAX_LENGTH} karakter` } };
 	}
 
 	const [baru] = await db

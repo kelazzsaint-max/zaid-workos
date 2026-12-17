@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, project, projectMember, user } from './db/schema.ts';
-import { logProyek } from './tasks.ts';
-import { ambilProyek, buatProyek, daftarProyek, tambahAnggota } from './projects.ts';
+import { projectLog } from './tasks.ts';
+import { getProject, createProject, listProjects, addMember } from './projects.ts';
 
 const db = getDb(env.DB);
 
@@ -44,14 +44,14 @@ beforeEach(async () => {
 
 describe('proyek dan anggota (database)', () => {
 	it('PM membuat proyek: tersimpan, PM jadi anggota, dan log tercatat', async () => {
-		const hasil = await buatProyek(env.DB, pm, {
+		const hasil = await createProject(env.DB, pm, {
 			name: 'Proyek Baru',
 			clientId: 2,
 			deadline: '2027-01-31'
 		});
 		const id = (hasil.body as { id: number }).id;
 		const [anggota] = await db.select().from(projectMember).where(eq(projectMember.projectId, id));
-		const log = await logProyek(db, id);
+		const log = await projectLog(db, id);
 
 		expect(hasil.status).toBe(201);
 		expect(anggota.userId).toBe(2);
@@ -62,7 +62,7 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('Developer tidak boleh membuat proyek (403)', async () => {
-		const hasil = await buatProyek(env.DB, dev, {
+		const hasil = await createProject(env.DB, dev, {
 			name: 'X',
 			clientId: 1,
 			deadline: '2027-01-31'
@@ -73,31 +73,39 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('klien yang tidak ada ditolak 422', async () => {
-		const hasil = await buatProyek(env.DB, pm, { name: 'X', clientId: 99, deadline: '2027-01-31' });
+		const hasil = await createProject(env.DB, pm, {
+			name: 'X',
+			clientId: 99,
+			deadline: '2027-01-31'
+		});
 
 		expect(hasil.status).toBe(422);
 	});
 
 	it('format deadline yang salah ditolak 400', async () => {
-		const hasil = await buatProyek(env.DB, pm, { name: 'X', clientId: 1, deadline: '31-01-2027' });
+		const hasil = await createProject(env.DB, pm, {
+			name: 'X',
+			clientId: 1,
+			deadline: '31-01-2027'
+		});
 
 		expect(hasil.status).toBe(400);
 	});
 
 	it('Client hanya melihat proyek milik klien-nya', async () => {
-		expect((await daftarProyek(db, client1)).length).toBe(1);
-		expect(await daftarProyek(db, client2)).toEqual([]);
+		expect((await listProjects(db, client1)).length).toBe(1);
+		expect(await listProjects(db, client2)).toEqual([]);
 	});
 
 	it('Client dari klien lain tidak bisa membuka detail proyek (null)', async () => {
-		expect(await ambilProyek(db, client2, 1)).toBeNull();
-		expect((await ambilProyek(db, client1, 1))?.name).toBe('Proyek 1');
+		expect(await getProject(db, client2, 1)).toBeNull();
+		expect((await getProject(db, client1, 1))?.name).toBe('Proyek 1');
 	});
 
 	it('PM anggota menambah Developer: tersimpan dan log tercatat', async () => {
-		const hasil = await tambahAnggota(env.DB, pm, 1, 6);
+		const hasil = await addMember(env.DB, pm, 1, 6);
 		const anggota = await db.select().from(projectMember).where(eq(projectMember.projectId, 1));
-		const log = await logProyek(db, 1);
+		const log = await projectLog(db, 1);
 
 		expect(hasil.status).toBe(201);
 		expect(anggota.map((a) => a.userId).sort()).toEqual([2, 3, 6]);
@@ -105,18 +113,18 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('Developer anggota tidak boleh menambah anggota (403)', async () => {
-		expect((await tambahAnggota(env.DB, dev, 1, 6)).status).toBe(403);
+		expect((await addMember(env.DB, dev, 1, 6)).status).toBe(403);
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await tambahAnggota(env.DB, pmLain, 1, 6)).status).toBe(404);
+		expect((await addMember(env.DB, pmLain, 1, 6)).status).toBe(404);
 	});
 
 	it('pengguna Client tidak bisa dijadikan anggota (422)', async () => {
-		expect((await tambahAnggota(env.DB, pm, 1, 4)).status).toBe(422);
+		expect((await addMember(env.DB, pm, 1, 4)).status).toBe(422);
 	});
 
 	it('anggota yang sudah ada ditolak 409', async () => {
-		expect((await tambahAnggota(env.DB, pm, 1, 3)).status).toBe(409);
+		expect((await addMember(env.DB, pm, 1, 3)).status).toBe(409);
 	});
 });
