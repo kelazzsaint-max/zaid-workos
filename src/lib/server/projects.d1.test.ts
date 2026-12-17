@@ -56,7 +56,7 @@ describe('proyek dan anggota (database)', () => {
 		expect(hasil.status).toBe(201);
 		expect(anggota.userId).toBe(2);
 		expect(log.length).toBe(1);
-		expect(log[0].action).toBe('buat proyek');
+		expect(log[0].action).toBe('create project');
 		expect(log[0].before).toBeNull();
 		expect(log[0].after).toBe('Proyek Baru');
 	});
@@ -109,7 +109,7 @@ describe('proyek dan anggota (database)', () => {
 
 		expect(hasil.status).toBe(201);
 		expect(anggota.map((a) => a.userId).sort()).toEqual([2, 3, 6]);
-		expect(log[0].action).toBe('tambah anggota');
+		expect(log[0].action).toBe('add member');
 	});
 
 	it('Developer anggota tidak boleh menambah anggota (403)', async () => {

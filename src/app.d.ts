@@ -6,7 +6,7 @@ declare global {
 		interface Locals {
 			user: {
 				id: number;
-				nama: string;
+				name: string;
 				role: string;
 				clientId: number | null;
 			} | null;

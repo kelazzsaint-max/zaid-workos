@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import { getDb } from './db/index.ts';
 import { project, task } from './db/schema.ts';
 import { getTask } from './tasks.ts';
-import { bolehOlehRole, bolehPindah } from '../status.ts';
+import { canRoleTransition, canTransition } from '../status.ts';
 
 type AppUser = { id: number; role: string; clientId: number | null };
 
@@ -16,25 +16,25 @@ export async function changeStatus(
 	const db = getDb(d1);
 
 	const t = await getTask(db, user, id);
-	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
+	if (!t) return { status: 404, body: { message: 'Task not found' } };
 
 	if (typeof version !== 'number') {
-		return { status: 400, body: { pesan: 'version wajib diisi' } };
+		return { status: 400, body: { message: 'version is required' } };
 	}
 
-	if (!bolehPindah(t.status, toStatus)) {
-		return { status: 422, body: { pesan: 'Perpindahan status tidak sah' } };
+	if (!canTransition(t.status, toStatus)) {
+		return { status: 422, body: { message: 'Invalid status transition' } };
 	}
 
 	if (
-		!bolehOlehRole(user.role, t.status, toStatus) ||
+		!canRoleTransition(user.role, t.status, toStatus) ||
 		(user.role === 'Developer' && t.assigneeId !== user.id)
 	) {
-		return { status: 403, body: { pesan: 'Tidak boleh melakukan perpindahan ini' } };
+		return { status: 403, body: { message: 'Not allowed to make this transition' } };
 	}
 
 	if (version !== t.version) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const sekarang = new Date().toISOString();
@@ -44,7 +44,7 @@ export async function changeStatus(
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
-				SELECT ?, 'ubah status task', 'Task', ?, ?, ?, ?, ?
+				SELECT ?, 'change task status', 'Task', ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 			)
 			.bind(user.id, t.id, t.projectId, t.status, toStatus, sekarang, t.id, version)
@@ -61,7 +61,7 @@ export async function changeStatus(
 					WHERE u.role = 'Client' AND u.client_id = ?
 					AND EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(`Task siap direview: ${t.title}`, sekarang, p.clientId, t.id, version)
+				.bind(`Task ready for review: ${t.title}`, sekarang, p.clientId, t.id, version)
 		);
 	}
 
@@ -77,7 +77,7 @@ export async function changeStatus(
 
 	const hasil = await d1.batch(perintah);
 	if (hasil[hasil.length - 1].results.length === 0) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const [baru] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);

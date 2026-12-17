@@ -19,6 +19,6 @@ export async function markAsRead(db: Db, userId: number, id: number) {
 		.where(and(eq(notification.id, id), eq(notification.userId, userId)))
 		.returning();
 
-	if (!diubah) return { status: 404, body: { pesan: 'Notifikasi tidak ditemukan' } };
+	if (!diubah) return { status: 404, body: { message: 'Notification not found' } };
 	return { status: 200, body: diubah };
 }

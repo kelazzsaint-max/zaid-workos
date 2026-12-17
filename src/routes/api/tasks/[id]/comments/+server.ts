@@ -5,12 +5,12 @@ import { listComments, writeComment } from '#lib/server/comments.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const hasil = await listComments(getDb(env.DB), locals.user, Number(params.id));
 	if (hasil === null) {
-		return json({ pesan: 'Task tidak ditemukan' }, { status: 404 });
+		return json({ message: 'Task not found' }, { status: 404 });
 	}
 
 	return json(hasil);
@@ -18,7 +18,7 @@ export async function GET({ params, locals }) {
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { body?: unknown };

@@ -5,7 +5,7 @@ import { listTasks } from '#lib/server/tasks.ts';
 
 export async function GET({ locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	return json(await listTasks(getDb(env.DB), locals.user));

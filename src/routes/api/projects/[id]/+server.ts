@@ -5,12 +5,12 @@ import { getProject } from '#lib/server/projects.ts';
 
 export async function GET({ params, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const p = await getProject(getDb(env.DB), locals.user, Number(params.id));
 	if (!p) {
-		return json({ pesan: 'Proyek tidak ditemukan' }, { status: 404 });
+		return json({ message: 'Project not found' }, { status: 404 });
 	}
 
 	return json(p);

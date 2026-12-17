@@ -15,5 +15,5 @@ export async function signIn(db: Db, email: string, password: string) {
 	const cocok = await verifyPassword(password, baris?.passwordHash ?? HASH_TIRUAN);
 	if (!baris || !cocok) return null;
 
-	return { id: baris.id, nama: baris.name, role: baris.role, clientId: baris.clientId };
+	return { id: baris.id, name: baris.name, role: baris.role, clientId: baris.clientId };
 }

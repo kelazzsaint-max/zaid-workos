@@ -26,7 +26,7 @@ describe('sesi login (database)', () => {
 		const token = await createSession(db, 1);
 		const pengguna = await getUserFromSession(db, token);
 
-		expect(pengguna).toEqual({ id: 1, nama: 'Budi', role: 'Developer', clientId: null });
+		expect(pengguna).toEqual({ id: 1, name: 'Budi', role: 'Developer', clientId: null });
 	});
 
 	it('kode yang tidak dikenal ditolak', async () => {

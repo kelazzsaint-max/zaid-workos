@@ -5,12 +5,12 @@ import { deleteSession } from '#lib/server/session.ts';
 
 export async function POST({ cookies, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const token = cookies.get('sesi');
+	const token = cookies.get('session');
 	if (token) await deleteSession(getDb(env.DB), token);
-	cookies.delete('sesi', { path: '/' });
+	cookies.delete('session', { path: '/' });
 
-	return json({ pesan: 'Berhasil keluar' });
+	return json({ message: 'Logged out' });
 }

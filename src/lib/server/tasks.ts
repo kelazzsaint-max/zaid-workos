@@ -52,10 +52,10 @@ export function projectLog(db: Db, projectId: number) {
 
 export async function readLog(db: Db, user: AppUser, projectId: number) {
 	if (!(await hasAccess(db, user, projectId))) {
-		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
+		return { status: 404, body: { message: 'Project not found' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {
-		return { status: 403, body: { pesan: 'Role tidak boleh melihat audit log' } };
+		return { status: 403, body: { message: 'Role is not allowed to view the audit log' } };
 	}
 	return { status: 200, body: await projectLog(db, projectId) };
 }

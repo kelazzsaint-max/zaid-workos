@@ -5,7 +5,7 @@ import { dashboard } from '#lib/server/dashboard.ts';
 
 export async function GET({ locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const hariIni = new Date().toISOString().slice(0, 10);

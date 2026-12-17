@@ -5,7 +5,7 @@ import { createProject, listProjects } from '#lib/server/projects.ts';
 
 export async function GET({ locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	return json(await listProjects(getDb(env.DB), locals.user));
@@ -13,7 +13,7 @@ export async function GET({ locals }) {
 
 export async function POST({ request, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const body = (await request.json().catch(() => ({}))) as {

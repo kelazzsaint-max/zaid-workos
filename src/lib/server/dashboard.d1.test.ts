@@ -53,66 +53,66 @@ beforeEach(async () => {
 });
 
 describe('dashboard (database)', () => {
-	it('progres proyek: jumlah task, jumlah Approved, dan persen selesai', async () => {
+	it('progres projects: jumlah task, jumlah Approved, dan persen selesai', async () => {
 		const hasil = await dashboard(db, client1, HARI_INI);
 
-		expect(hasil.proyek.length).toBe(1);
-		expect(hasil.proyek[0].jumlahTask).toBe(6);
-		expect(hasil.proyek[0].jumlahApproved).toBe(1);
-		expect(hasil.proyek[0].persenSelesai).toBe(17);
+		expect(hasil.projects.length).toBe(1);
+		expect(hasil.projects[0].taskCount).toBe(6);
+		expect(hasil.projects[0].approvedCount).toBe(1);
+		expect(hasil.projects[0].percentComplete).toBe(17);
 	});
 
-	it('proyek tanpa task punya persen selesai 0', async () => {
+	it('projects tanpa task punya persen selesai 0', async () => {
 		const hasil = await dashboard(db, client2, HARI_INI);
-		const proyekKosong = hasil.proyek.find((p) => p.id === 3);
+		const proyekKosong = hasil.projects.find((p) => p.id === 3);
 
-		expect(hasil.proyek.length).toBe(2);
-		expect(proyekKosong?.jumlahTask).toBe(0);
-		expect(proyekKosong?.persenSelesai).toBe(0);
+		expect(hasil.projects.length).toBe(2);
+		expect(proyekKosong?.taskCount).toBe(0);
+		expect(proyekKosong?.percentComplete).toBe(0);
 	});
 
 	it('tugas terlambat: lewat tenggat dan belum Approved', async () => {
 		const hasil = await dashboard(db, admin, HARI_INI);
 
-		expect(hasil.tugasTerlambat.map((t) => t.id)).toEqual([2, 5, 6, 7]);
+		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5, 6, 7]);
 	});
 
 	it('task Approved tidak pernah dianggap terlambat', async () => {
 		const hasil = await dashboard(db, admin, HARI_INI);
 
-		expect(hasil.tugasTerlambat.map((t) => t.id)).not.toContain(1);
+		expect(hasil.lateTasks.map((t) => t.id)).not.toContain(1);
 	});
 
 	it('tenggat yang jatuh hari ini belum dianggap terlambat', async () => {
 		const hasil = await dashboard(db, admin, HARI_INI);
 
-		expect(hasil.tugasTerlambat.map((t) => t.id)).not.toContain(8);
+		expect(hasil.lateTasks.map((t) => t.id)).not.toContain(8);
 	});
 
 	it('pekerjaan aktif: In Progress, In Review, dan Revision', async () => {
 		const hasil = await dashboard(db, admin, HARI_INI);
 
-		expect(hasil.pekerjaanAktif.map((t) => t.id)).toEqual([2, 4, 5, 6]);
+		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5, 6]);
 	});
 
-	it('Client hanya melihat data proyek klien-nya', async () => {
+	it('Client hanya melihat data projects klien-nya', async () => {
 		const hasil = await dashboard(db, client1, HARI_INI);
 
-		expect(hasil.proyek.map((p) => p.id)).toEqual([1]);
-		expect(hasil.tugasTerlambat.map((t) => t.id)).toEqual([2, 5]);
-		expect(hasil.pekerjaanAktif.map((t) => t.id)).toEqual([2, 4, 5]);
+		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
+		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5]);
+		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5]);
 	});
 
-	it('Developer anggota hanya melihat proyek yang diikuti', async () => {
+	it('Developer anggota hanya melihat projects yang diikuti', async () => {
 		const hasil = await dashboard(db, dev, HARI_INI);
 
-		expect(hasil.proyek.map((p) => p.id)).toEqual([1]);
-		expect(hasil.tugasTerlambat.map((t) => t.id)).toEqual([2, 5]);
+		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
+		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5]);
 	});
 
-	it('pengguna tanpa proyek mendapat dashboard kosong', async () => {
+	it('pengguna tanpa projects mendapat dashboard kosong', async () => {
 		const hasil = await dashboard(db, devLuar, HARI_INI);
 
-		expect(hasil).toEqual({ proyek: [], tugasTerlambat: [], pekerjaanAktif: [] });
+		expect(hasil).toEqual({ projects: [], lateTasks: [], activeTasks: [] });
 	});
 });

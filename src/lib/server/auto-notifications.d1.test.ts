@@ -66,7 +66,7 @@ describe('notifikasi otomatis saat review (database)', () => {
 
 		expect(hasil.status).toBe(200);
 		expect((await notificationsFor(4)).map((n) => n.message)).toEqual([
-			'Task siap direview: Task 1'
+			'Task ready for review: Task 1'
 		]);
 		expect((await notificationsFor(8)).length).toBe(1);
 		expect((await notificationsFor(5)).length).toBe(0);
@@ -84,7 +84,7 @@ describe('notifikasi otomatis saat review (database)', () => {
 
 		expect(hasil.status).toBe(200);
 		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
-			'Task disetujui klien: Task 2'
+			'Task approved by client: Task 2'
 		]);
 	});
 
@@ -93,7 +93,7 @@ describe('notifikasi otomatis saat review (database)', () => {
 
 		expect(hasil.status).toBe(200);
 		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
-			'Klien meminta revisi: Task 2'
+			'Client requested a revision: Task 2'
 		]);
 	});
 

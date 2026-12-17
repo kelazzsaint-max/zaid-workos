@@ -28,19 +28,19 @@ export async function updateTask(
 	const db = getDb(d1);
 
 	const t = await getTask(db, user, id);
-	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
+	if (!t) return { status: 404, body: { message: 'Task not found' } };
 
 	if (user.role !== 'Admin' && user.role !== 'PM') {
-		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh mengubah task' } };
+		return { status: 403, body: { message: 'Only Admin or PM can update tasks' } };
 	}
 
 	const version = input.version;
 	if (typeof version !== 'number') {
-		return { status: 400, body: { pesan: 'version wajib diisi' } };
+		return { status: 400, body: { message: 'version is required' } };
 	}
 
 	if (t.status === 'Approved') {
-		return { status: 422, body: { pesan: 'Task yang sudah Approved tidak bisa diubah' } };
+		return { status: 422, body: { message: 'Approved tasks cannot be changed' } };
 	}
 
 	const baru: Partial<Record<FieldKey, FieldValue>> = {};
@@ -48,7 +48,7 @@ export async function updateTask(
 	if (input.title !== undefined) {
 		const v = input.title;
 		if (typeof v !== 'string' || v.trim() === '') {
-			return { status: 400, body: { pesan: 'title tidak boleh kosong' } };
+			return { status: 400, body: { message: 'title must not be empty' } };
 		}
 		baru.title = v.trim();
 	}
@@ -56,7 +56,7 @@ export async function updateTask(
 	if (input.description !== undefined) {
 		const v = input.description;
 		if (v !== null && typeof v !== 'string') {
-			return { status: 400, body: { pesan: 'description harus teks atau null' } };
+			return { status: 400, body: { message: 'description must be text or null' } };
 		}
 		baru.description = v;
 	}
@@ -64,7 +64,7 @@ export async function updateTask(
 	if (input.priority !== undefined) {
 		const v = input.priority;
 		if (typeof v !== 'string' || !PRIORITIES.includes(v)) {
-			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
+			return { status: 400, body: { message: 'priority must be one of the allowed values' } };
 		}
 		baru.priority = v;
 	}
@@ -72,7 +72,7 @@ export async function updateTask(
 	if (input.dueDate !== undefined) {
 		const v = input.dueDate;
 		if (v !== null && (typeof v !== 'string' || !isValidDate(v))) {
-			return { status: 400, body: { pesan: 'dueDate harus YYYY-MM-DD atau null' } };
+			return { status: 400, body: { message: 'dueDate must be YYYY-MM-DD or null' } };
 		}
 		baru.dueDate = v;
 	}
@@ -80,7 +80,7 @@ export async function updateTask(
 	if (input.assigneeId !== undefined) {
 		const v = input.assigneeId;
 		if (v !== null && typeof v !== 'number') {
-			return { status: 400, body: { pesan: 'assigneeId harus angka atau null' } };
+			return { status: 400, body: { message: 'assigneeId must be a number or null' } };
 		}
 		if (v !== null) {
 			const [calon] = await db
@@ -92,7 +92,7 @@ export async function updateTask(
 			if (!calon || calon.role !== 'Developer') {
 				return {
 					status: 422,
-					body: { pesan: 'Assignee harus Developer yang menjadi anggota proyek' }
+					body: { message: 'Assignee must be a Developer who is a member of the project' }
 				};
 			}
 		}
@@ -102,7 +102,7 @@ export async function updateTask(
 	if (input.milestoneId !== undefined) {
 		const v = input.milestoneId;
 		if (v !== null && typeof v !== 'number') {
-			return { status: 400, body: { pesan: 'milestoneId harus angka atau null' } };
+			return { status: 400, body: { message: 'milestoneId must be a number or null' } };
 		}
 		if (v !== null) {
 			const [m] = await db
@@ -110,7 +110,7 @@ export async function updateTask(
 				.from(milestone)
 				.where(and(eq(milestone.id, v), eq(milestone.projectId, t.projectId)))
 				.limit(1);
-			if (!m) return { status: 422, body: { pesan: 'Milestone tidak ditemukan di proyek ini' } };
+			if (!m) return { status: 422, body: { message: 'Milestone not found in this project' } };
 		}
 		baru.milestoneId = v;
 	}
@@ -125,11 +125,11 @@ export async function updateTask(
 	};
 	const berubah = (Object.keys(baru) as FieldKey[]).filter((k) => baru[k] !== lama[k]);
 	if (berubah.length === 0) {
-		return { status: 400, body: { pesan: 'Tidak ada perubahan yang diminta' } };
+		return { status: 400, body: { message: 'No changes requested' } };
 	}
 
 	if (version !== t.version) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const sebelum: Record<string, FieldValue> = {};
@@ -147,7 +147,7 @@ export async function updateTask(
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
-				SELECT ?, 'ubah task', 'Task', ?, ?, ?, ?, ?
+				SELECT ?, 'update task', 'Task', ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 			)
 			.bind(
@@ -170,7 +170,7 @@ export async function updateTask(
 					SELECT ?, ?, 0, ?
 					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(baru.assigneeId, `Kamu ditugaskan pada task: ${judulBaru}`, sekarang, t.id, version)
+				.bind(baru.assigneeId, `You were assigned to task: ${judulBaru}`, sekarang, t.id, version)
 		);
 	}
 
@@ -188,7 +188,7 @@ export async function updateTask(
 
 	const hasil = await d1.batch(perintah);
 	if (hasil[hasil.length - 1].results.length === 0) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const [tersimpan] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);

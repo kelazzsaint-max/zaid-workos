@@ -17,7 +17,7 @@ export async function listComments(db: Db, user: AppUser, taskId: number) {
 			id: comment.id,
 			taskId: comment.taskId,
 			userId: comment.userId,
-			penulis: tabelUser.name,
+			author: tabelUser.name,
 			body: comment.body,
 			createdAt: comment.createdAt
 		})
@@ -29,14 +29,14 @@ export async function listComments(db: Db, user: AppUser, taskId: number) {
 
 export async function writeComment(db: Db, user: AppUser, taskId: number, isi: unknown) {
 	const t = await getTask(db, user, taskId);
-	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
+	if (!t) return { status: 404, body: { message: 'Task not found' } };
 
 	const teks = typeof isi === 'string' ? isi.trim() : '';
 	if (teks === '') {
-		return { status: 400, body: { pesan: 'body wajib diisi' } };
+		return { status: 400, body: { message: 'body is required' } };
 	}
 	if (teks.length > MAX_LENGTH) {
-		return { status: 400, body: { pesan: `body maksimal ${MAX_LENGTH} karakter` } };
+		return { status: 400, body: { message: `body must be at most ${MAX_LENGTH} characters` } };
 	}
 
 	const [baru] = await db

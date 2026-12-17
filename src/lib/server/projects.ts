@@ -31,7 +31,7 @@ export async function createProject(
 	input: { name?: unknown; clientId?: unknown; deadline?: unknown }
 ) {
 	if (user.role !== 'Admin' && user.role !== 'PM') {
-		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh membuat proyek' } };
+		return { status: 403, body: { message: 'Only Admin or PM can create projects' } };
 	}
 
 	const nama = typeof input.name === 'string' ? input.name.trim() : '';
@@ -39,13 +39,13 @@ export async function createProject(
 	if (nama === '' || typeof input.clientId !== 'number' || !isValidDate(deadline)) {
 		return {
 			status: 400,
-			body: { pesan: 'name, clientId, dan deadline (YYYY-MM-DD) wajib diisi' }
+			body: { message: 'name, clientId, and deadline (YYYY-MM-DD) are required' }
 		};
 	}
 
 	const db = getDb(d1);
 	const [klien] = await db.select().from(client).where(eq(client.id, input.clientId)).limit(1);
-	if (!klien) return { status: 422, body: { pesan: 'Klien tidak ditemukan' } };
+	if (!klien) return { status: 422, body: { message: 'Client not found' } };
 
 	const [baru] = await db
 		.insert(project)
@@ -58,7 +58,7 @@ export async function createProject(
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
-				VALUES (?, 'buat proyek', 'Project', ?, ?, NULL, ?, ?)`
+				VALUES (?, 'create project', 'Project', ?, ?, NULL, ?, ?)`
 			)
 			.bind(user.id, baru.id, baru.id, nama, sekarang)
 	];
@@ -74,7 +74,7 @@ export async function createProject(
 		await d1.batch(perintah);
 	} catch {
 		await db.delete(project).where(eq(project.id, baru.id));
-		return { status: 500, body: { pesan: 'Gagal membuat proyek' } };
+		return { status: 500, body: { message: 'Failed to create project' } };
 	}
 
 	return { status: 201, body: baru };
@@ -89,18 +89,18 @@ export async function addMember(
 	const db = getDb(d1);
 
 	if (!(await hasAccess(db, user, projectId))) {
-		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
+		return { status: 404, body: { message: 'Project not found' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {
-		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh menambah anggota' } };
+		return { status: 403, body: { message: 'Only Admin or PM can add members' } };
 	}
 	if (typeof userIdBaru !== 'number') {
-		return { status: 400, body: { pesan: 'userId wajib diisi' } };
+		return { status: 400, body: { message: 'userId is required' } };
 	}
 
 	const [target] = await db.select().from(tabelUser).where(eq(tabelUser.id, userIdBaru)).limit(1);
 	if (!target || (target.role !== 'PM' && target.role !== 'Developer')) {
-		return { status: 422, body: { pesan: 'Hanya PM atau Developer yang bisa menjadi anggota' } };
+		return { status: 422, body: { message: 'Only a PM or Developer can be a member' } };
 	}
 
 	const [ada] = await db
@@ -108,7 +108,7 @@ export async function addMember(
 		.from(projectMember)
 		.where(and(eq(projectMember.userId, target.id), eq(projectMember.projectId, projectId)))
 		.limit(1);
-	if (ada) return { status: 409, body: { pesan: 'Sudah menjadi anggota proyek' } };
+	if (ada) return { status: 409, body: { message: 'Already a project member' } };
 
 	const sekarang = new Date().toISOString();
 	try {
@@ -120,12 +120,12 @@ export async function addMember(
 				.prepare(
 					`INSERT INTO activity_log
 						(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
-					VALUES (?, 'tambah anggota', 'Project', ?, ?, NULL, ?, ?)`
+					VALUES (?, 'add member', 'Project', ?, ?, NULL, ?, ?)`
 				)
 				.bind(user.id, projectId, projectId, `${target.name} (${target.role})`, sekarang)
 		]);
 	} catch {
-		return { status: 409, body: { pesan: 'Sudah menjadi anggota proyek' } };
+		return { status: 409, body: { message: 'Already a project member' } };
 	}
 
 	return { status: 201, body: { projectId, userId: target.id } };

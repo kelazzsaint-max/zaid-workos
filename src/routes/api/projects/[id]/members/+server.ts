@@ -4,7 +4,7 @@ import { addMember } from '#lib/server/projects.ts';
 
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
-		return json({ pesan: 'Belum login' }, { status: 401 });
+		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { userId?: unknown };

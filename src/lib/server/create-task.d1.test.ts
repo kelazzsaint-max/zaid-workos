@@ -77,9 +77,9 @@ describe('buat task (database)', () => {
 		expect(tersimpan.version).toBe(1);
 		expect(tersimpan.priority).toBe('Tinggi');
 		expect(log.length).toBe(1);
-		expect(log[0].action).toBe('buat task');
+		expect(log[0].action).toBe('create task');
 		expect(notif.length).toBe(1);
-		expect(notif[0].message).toBe('Kamu mendapat task baru: Task Baru');
+		expect(notif[0].message).toBe('You have a new task: Task Baru');
 		expect(notif[0].isRead).toBe(false);
 	});
 

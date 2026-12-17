@@ -16,31 +16,31 @@ export async function decide(
 	const db = getDb(d1);
 
 	const t = await getTask(db, user, id);
-	if (!t) return { status: 404, body: { pesan: 'Task tidak ditemukan' } };
+	if (!t) return { status: 404, body: { message: 'Task not found' } };
 
 	if (user.role !== 'Client') {
-		return { status: 403, body: { pesan: 'Hanya Client yang boleh memutuskan' } };
+		return { status: 403, body: { message: 'Only clients can make this decision' } };
 	}
 
 	if (typeof version !== 'number') {
-		return { status: 400, body: { pesan: 'version wajib diisi' } };
+		return { status: 400, body: { message: 'version is required' } };
 	}
 
 	if (t.status !== 'In Review') {
-		return { status: 422, body: { pesan: 'Hanya task In Review yang bisa diputuskan' } };
+		return { status: 422, body: { message: 'Only tasks in review can be decided' } };
 	}
 
 	const alasan = reason?.trim() ?? '';
 	if (decision === 'Revision' && alasan === '') {
-		return { status: 422, body: { pesan: 'Alasan revisi wajib diisi' } };
+		return { status: 422, body: { message: 'A revision reason is required' } };
 	}
 
 	if (version !== t.version) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const sekarang = new Date().toISOString();
-	const aksi = decision === 'Approved' ? 'approve task' : 'minta revisi task';
+	const aksi = decision === 'Approved' ? 'approve task' : 'request task revision';
 
 	const perintah = [
 		d1
@@ -71,10 +71,10 @@ export async function decide(
 	];
 
 	if (t.assigneeId !== null) {
-		const pesan =
+		const message =
 			decision === 'Approved'
-				? `Task disetujui klien: ${t.title}`
-				: `Klien meminta revisi: ${t.title}`;
+				? `Task approved by client: ${t.title}`
+				: `Client requested a revision: ${t.title}`;
 		perintah.push(
 			d1
 				.prepare(
@@ -82,7 +82,7 @@ export async function decide(
 					SELECT ?, ?, 0, ?
 					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(t.assigneeId, pesan, sekarang, t.id, version)
+				.bind(t.assigneeId, message, sekarang, t.id, version)
 		);
 	}
 
@@ -98,7 +98,7 @@ export async function decide(
 
 	const hasil = await d1.batch(perintah);
 	if (hasil[hasil.length - 1].results.length === 0) {
-		return { status: 409, body: { pesan: 'Data sudah berubah, muat ulang dulu' } };
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const [baru] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);

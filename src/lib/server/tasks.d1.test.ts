@@ -51,7 +51,7 @@ beforeEach(async () => {
 		{
 			id: 1,
 			actorId: 3,
-			action: 'ubah status task',
+			action: 'change task status',
 			entityType: 'Task',
 			entityId: 1,
 			projectId: 1,
@@ -62,7 +62,7 @@ beforeEach(async () => {
 		{
 			id: 2,
 			actorId: 3,
-			action: 'ubah status task',
+			action: 'change task status',
 			entityType: 'Task',
 			entityId: 2,
 			projectId: 1,
@@ -73,7 +73,7 @@ beforeEach(async () => {
 		{
 			id: 3,
 			actorId: 5,
-			action: 'ubah status task',
+			action: 'change task status',
 			entityType: 'Task',
 			entityId: 3,
 			projectId: 2,

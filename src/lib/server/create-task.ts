@@ -26,21 +26,21 @@ export async function createTask(
 	const db = getDb(d1);
 
 	if (!(await hasAccess(db, user, projectId))) {
-		return { status: 404, body: { pesan: 'Proyek tidak ditemukan' } };
+		return { status: 404, body: { message: 'Project not found' } };
 	}
 	if (user.role !== 'Admin' && user.role !== 'PM') {
-		return { status: 403, body: { pesan: 'Hanya Admin atau PM yang boleh membuat task' } };
+		return { status: 403, body: { message: 'Only Admin or PM can create tasks' } };
 	}
 
 	const judul = typeof input.title === 'string' ? input.title.trim() : '';
-	if (judul === '') return { status: 400, body: { pesan: 'title wajib diisi' } };
+	if (judul === '') return { status: 400, body: { message: 'title is required' } };
 
 	const deskripsi = typeof input.description === 'string' ? input.description : null;
 
 	let prioritas: Priority = 'Sedang';
 	if (input.priority !== undefined) {
 		if (!PRIORITIES.includes(input.priority as Priority)) {
-			return { status: 400, body: { pesan: 'priority harus Rendah, Sedang, atau Tinggi' } };
+			return { status: 400, body: { message: 'priority must be one of the allowed values' } };
 		}
 		prioritas = input.priority as Priority;
 	}
@@ -48,7 +48,7 @@ export async function createTask(
 	let dueDate: string | null = null;
 	if (input.dueDate !== undefined && input.dueDate !== null) {
 		if (typeof input.dueDate !== 'string' || !isValidDate(input.dueDate)) {
-			return { status: 400, body: { pesan: 'dueDate harus berformat YYYY-MM-DD' } };
+			return { status: 400, body: { message: 'dueDate must use the format YYYY-MM-DD' } };
 		}
 		dueDate = input.dueDate;
 	}
@@ -56,7 +56,7 @@ export async function createTask(
 	let assigneeId: number | null = null;
 	if (input.assigneeId !== undefined && input.assigneeId !== null) {
 		if (typeof input.assigneeId !== 'number') {
-			return { status: 400, body: { pesan: 'assigneeId harus berupa angka' } };
+			return { status: 400, body: { message: 'assigneeId must be a number' } };
 		}
 		const [calon] = await db
 			.select({ id: tabelUser.id, role: tabelUser.role })
@@ -69,7 +69,7 @@ export async function createTask(
 		if (!calon || calon.role !== 'Developer') {
 			return {
 				status: 422,
-				body: { pesan: 'Assignee harus Developer yang menjadi anggota proyek' }
+				body: { message: 'Assignee must be a Developer who is a member of the project' }
 			};
 		}
 		assigneeId = calon.id;
@@ -78,14 +78,14 @@ export async function createTask(
 	let milestoneId: number | null = null;
 	if (input.milestoneId !== undefined && input.milestoneId !== null) {
 		if (typeof input.milestoneId !== 'number') {
-			return { status: 400, body: { pesan: 'milestoneId harus berupa angka' } };
+			return { status: 400, body: { message: 'milestoneId must be a number' } };
 		}
 		const [m] = await db
 			.select()
 			.from(milestone)
 			.where(and(eq(milestone.id, input.milestoneId), eq(milestone.projectId, projectId)))
 			.limit(1);
-		if (!m) return { status: 422, body: { pesan: 'Milestone tidak ditemukan di proyek ini' } };
+		if (!m) return { status: 422, body: { message: 'Milestone not found in this project' } };
 		milestoneId = m.id;
 	}
 
@@ -108,7 +108,7 @@ export async function createTask(
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
-				VALUES (?, 'buat task', 'Task', ?, ?, NULL, ?, ?)`
+				VALUES (?, 'create task', 'Task', ?, ?, NULL, ?, ?)`
 			)
 			.bind(user.id, baru.id, projectId, judul, sekarang)
 	];
@@ -118,7 +118,7 @@ export async function createTask(
 				.prepare(
 					'INSERT INTO notification (user_id, message, is_read, created_at) VALUES (?, ?, 0, ?)'
 				)
-				.bind(assigneeId, `Kamu mendapat task baru: ${judul}`, sekarang)
+				.bind(assigneeId, `You have a new task: ${judul}`, sekarang)
 		);
 	}
 
@@ -126,7 +126,7 @@ export async function createTask(
 		await d1.batch(perintah);
 	} catch {
 		await db.delete(task).where(eq(task.id, baru.id));
-		return { status: 500, body: { pesan: 'Gagal membuat task' } };
+		return { status: 500, body: { message: 'Failed to create task' } };
 	}
 
 	return { status: 201, body: baru };

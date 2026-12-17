@@ -1,4 +1,4 @@
-const perpindahan: Record<string, string[]> = {
+const TRANSITIONS: Record<string, string[]> = {
 	'To Do': ['In Progress'],
 	'In Progress': ['In Review'],
 	'In Review': ['Approved', 'Revision'],
@@ -6,11 +6,11 @@ const perpindahan: Record<string, string[]> = {
 	Approved: []
 };
 
-export function bolehPindah(dari: string, ke: string): boolean {
-	return perpindahan[dari]?.includes(ke) ?? false;
+export function canTransition(dari: string, ke: string): boolean {
+	return TRANSITIONS[dari]?.includes(ke) ?? false;
 }
 
-const aturanRole: Record<string, string[]> = {
+const ROLE_RULES: Record<string, string[]> = {
 	'To Do->In Progress': ['Developer'],
 	'In Progress->In Review': ['Developer'],
 	'In Review->Approved': [], // hanya lewat /approve
@@ -18,6 +18,6 @@ const aturanRole: Record<string, string[]> = {
 	'Revision->In Progress': ['Developer']
 };
 
-export function bolehOlehRole(role: string, dari: string, ke: string): boolean {
-	return aturanRole[dari + '->' + ke]?.includes(role) ?? false;
+export function canRoleTransition(role: string, dari: string, ke: string): boolean {
+	return ROLE_RULES[dari + '->' + ke]?.includes(role) ?? false;
 }

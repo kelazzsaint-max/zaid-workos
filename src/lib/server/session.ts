@@ -22,7 +22,7 @@ export async function createSession(db: Db, userId: number): Promise<string> {
 
 export async function getUserFromSession(db: Db, token: string) {
 	const [baris] = await db
-		.select({ id: user.id, nama: user.name, role: user.role, clientId: user.clientId })
+		.select({ id: user.id, name: user.name, role: user.role, clientId: user.clientId })
 		.from(session)
 		.innerJoin(user, eq(session.userId, user.id))
 		.where(and(eq(session.id, token), gt(session.expiresAt, new Date().toISOString())))

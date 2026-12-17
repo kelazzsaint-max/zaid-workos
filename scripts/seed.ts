@@ -232,7 +232,17 @@ for (const t of tugas) {
 		const pelaku = olehKlien ? klienProyek[t.projectId] : (t.assigneeId ?? 2);
 		const kapan = waktu(t.id + i);
 
-		log.push([nomorLog++, pelaku, 'ubah status task', 'Task', t.id, t.projectId, dari, ke, kapan]);
+		log.push([
+			nomorLog++,
+			pelaku,
+			'change task status',
+			'Task',
+			t.id,
+			t.projectId,
+			dari,
+			ke,
+			kapan
+		]);
 
 		if (olehKlien) {
 			keputusan.push([
@@ -256,7 +266,7 @@ const komentar = [
 ];
 
 const notifikasi = [
-	[1, 3, 'Kamu mendapat task baru: Integrasi formulir pesanan', false, waktu(5)],
+	[1, 3, 'You have a new task: Integrasi formulir pesanan', false, waktu(5)],
 	[2, 5, 'Task "Desain katalog produk" siap direview', false, waktu(6)],
 	[3, 4, 'Klien meminta revisi pada "Optimasi kecepatan"', true, waktu(8)]
 ];

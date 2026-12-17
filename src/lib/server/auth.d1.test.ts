@@ -25,7 +25,7 @@ describe('masuk (login dari database)', () => {
 	it('email dan password benar mengembalikan data pengguna tanpa password', async () => {
 		const hasil = await signIn(db, 'budi@x.com', 'latihan123');
 
-		expect(hasil).toEqual({ id: 1, nama: 'Budi', role: 'Developer', clientId: null });
+		expect(hasil).toEqual({ id: 1, name: 'Budi', role: 'Developer', clientId: null });
 	});
 
 	it('password salah ditolak', async () => {

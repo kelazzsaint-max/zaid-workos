@@ -64,7 +64,7 @@ describe('milestone (database)', () => {
 		expect(m.title).toBe('Rilis Beta');
 		expect(m.dueDate).toBe('2027-01-15');
 		expect(log.length).toBe(1);
-		expect(log[0].action).toBe('buat milestone');
+		expect(log[0].action).toBe('create milestone');
 		expect(log[0].after).toBe('Rilis Beta');
 	});
 
@@ -93,8 +93,8 @@ describe('milestone (database)', () => {
 		const hasil = await listMilestones(db, client1, 1);
 
 		expect(hasil?.length).toBe(1);
-		expect(hasil?.[0].jumlahTask).toBe(3);
-		expect(hasil?.[0].jumlahApproved).toBe(1);
+		expect(hasil?.[0].taskCount).toBe(3);
+		expect(hasil?.[0].approvedCount).toBe(1);
 	});
 
 	it('Client dari klien lain tidak bisa melihat daftar milestone (null)', async () => {

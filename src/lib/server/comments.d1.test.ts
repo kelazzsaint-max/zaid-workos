@@ -42,7 +42,7 @@ beforeEach(async () => {
 });
 
 describe('komentar task (database)', () => {
-	it('Client pemilik menulis komentar: tersimpan dengan penulis dan waktu', async () => {
+	it('Client pemilik menulis komentar: tersimpan dengan author dan waktu', async () => {
 		const hasil = await writeComment(db, client1, 1, '  Tolong perbaiki warnanya  ');
 		const [tersimpan] = await db.select().from(comment).where(eq(comment.taskId, 1));
 
@@ -80,13 +80,13 @@ describe('komentar task (database)', () => {
 		expect((await writeComment(db, dev, 1, 'a'.repeat(2001))).status).toBe(400);
 	});
 
-	it('daftar komentar berurutan dan memuat nama penulis', async () => {
+	it('daftar komentar berurutan dan memuat nama author', async () => {
 		await writeComment(db, dev, 1, 'Pertama');
 		await writeComment(db, client1, 1, 'Kedua');
 		const hasil = await listComments(db, client1, 1);
 
 		expect(hasil?.map((k) => k.body)).toEqual(['Pertama', 'Kedua']);
-		expect(hasil?.map((k) => k.penulis)).toEqual(['Dev', 'C1']);
+		expect(hasil?.map((k) => k.author)).toEqual(['Dev', 'C1']);
 	});
 
 	it('task yang tidak ada: baca null, tulis 404', async () => {
