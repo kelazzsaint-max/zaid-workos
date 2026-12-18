@@ -63,7 +63,7 @@ describe('buat task (database)', () => {
 		const hasil = await createTask(env.DB, pm, 1, {
 			title: 'Task Baru',
 			assigneeId: 3,
-			priority: 'Tinggi',
+			priority: 'High',
 			dueDate: '2026-12-20',
 			milestoneId: 1
 		});
@@ -75,7 +75,7 @@ describe('buat task (database)', () => {
 		expect(hasil.status).toBe(201);
 		expect(tersimpan.status).toBe('To Do');
 		expect(tersimpan.version).toBe(1);
-		expect(tersimpan.priority).toBe('Tinggi');
+		expect(tersimpan.priority).toBe('High');
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create task');
 		expect(notif.length).toBe(1);

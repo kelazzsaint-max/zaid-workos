@@ -14,7 +14,7 @@ type TaskInput = {
 	milestoneId?: unknown;
 };
 
-const PRIORITIES = ['Rendah', 'Sedang', 'Tinggi'] as const;
+const PRIORITIES = ['Low', 'Medium', 'High'] as const;
 type Priority = (typeof PRIORITIES)[number];
 
 export async function createTask(
@@ -37,7 +37,7 @@ export async function createTask(
 
 	const deskripsi = typeof input.description === 'string' ? input.description : null;
 
-	let prioritas: Priority = 'Sedang';
+	let prioritas: Priority = 'Medium';
 	if (input.priority !== undefined) {
 		if (!PRIORITIES.includes(input.priority as Priority)) {
 			return { status: 400, body: { message: 'priority must be one of the allowed values' } };

@@ -17,7 +17,7 @@ const COLUMNS = {
 } as const;
 type FieldKey = keyof typeof COLUMNS;
 
-const PRIORITIES = ['Rendah', 'Sedang', 'Tinggi'];
+const PRIORITIES = ['Low', 'Medium', 'High'];
 
 export async function updateTask(
 	d1: D1Database,

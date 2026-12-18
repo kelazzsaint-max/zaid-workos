@@ -204,7 +204,7 @@ const alasanRevisi: Record<number, string> = {
 	12: 'Halaman masih lambat dibuka di ponsel'
 };
 
-const prioritas = ['Tinggi', 'Sedang', 'Rendah'];
+const prioritas = ['High', 'Medium', 'Low'];
 
 const barisTugas: SqlValue[][] = tugas.map((t) => [
 	t.id,

@@ -76,6 +76,14 @@ CREATE TABLE `project_member` (
 	FOREIGN KEY (`project_id`) REFERENCES `project`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
+CREATE TABLE `session` (
+	`id` text PRIMARY KEY NOT NULL,
+	`user_id` integer NOT NULL,
+	`created_at` text NOT NULL,
+	`expires_at` text NOT NULL,
+	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
 CREATE TABLE `task` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
 	`project_id` integer NOT NULL,
@@ -83,7 +91,7 @@ CREATE TABLE `task` (
 	`title` text NOT NULL,
 	`description` text,
 	`status` text DEFAULT 'To Do' NOT NULL,
-	`priority` text DEFAULT 'Sedang' NOT NULL,
+	`priority` text DEFAULT 'Medium' NOT NULL,
 	`assignee_id` integer,
 	`due_date` text,
 	`version` integer DEFAULT 1 NOT NULL,

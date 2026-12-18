@@ -62,9 +62,9 @@ export const task = sqliteTable('task', {
 	})
 		.notNull()
 		.default('To Do'),
-	priority: text('priority', { enum: ['Rendah', 'Sedang', 'Tinggi'] })
+	priority: text('priority', { enum: ['Low', 'Medium', 'High'] })
 		.notNull()
-		.default('Sedang'),
+		.default('Medium'),
 	assigneeId: integer('assignee_id').references(() => user.id),
 	dueDate: text('due_date'),
 	version: integer('version').notNull().default(1)
