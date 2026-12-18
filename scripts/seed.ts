@@ -3,7 +3,7 @@ import { hashPassword } from '#lib/server/password.ts';
 
 type SqlValue = string | number | boolean | null;
 
-const PASSWORD_DEMO = 'latihan123';
+const PASSWORD_DEMO = 'demo12345';
 const AWAL = Date.UTC(2026, 10, 1);
 
 function waktu(hariKe: number): string {
@@ -24,17 +24,17 @@ function insert(tabel: string, kolom: string[], data: SqlValue[][]): string[] {
 }
 
 const klien = [
-	[1, 'Toko Roti Jaya'],
-	[2, 'Kafe Senja']
+	[1, 'Jaya Bakery'],
+	[2, 'Senja Cafe']
 ];
 
 const pengguna = [
-	{ id: 1, name: 'Admin Khawarizmi', email: 'admin@contoh.com', role: 'Admin', clientId: null },
-	{ id: 2, name: 'Sinta', email: 'sinta@contoh.com', role: 'PM', clientId: null },
-	{ id: 3, name: 'Budi', email: 'budi@contoh.com', role: 'Developer', clientId: null },
-	{ id: 4, name: 'Andi', email: 'andi@contoh.com', role: 'Developer', clientId: null },
-	{ id: 5, name: 'Pemilik Toko Roti', email: 'roti@contoh.com', role: 'Client', clientId: 1 },
-	{ id: 6, name: 'Pemilik Kafe', email: 'kafe@contoh.com', role: 'Client', clientId: 2 }
+	{ id: 1, name: 'Admin Khawarizmi', email: 'admin@example.com', role: 'Admin', clientId: null },
+	{ id: 2, name: 'Sinta', email: 'sinta@example.com', role: 'PM', clientId: null },
+	{ id: 3, name: 'Budi', email: 'budi@example.com', role: 'Developer', clientId: null },
+	{ id: 4, name: 'Andi', email: 'andi@example.com', role: 'Developer', clientId: null },
+	{ id: 5, name: 'Bakery Owner', email: 'bakery@example.com', role: 'Client', clientId: 1 },
+	{ id: 6, name: 'Cafe Owner', email: 'cafe@example.com', role: 'Client', clientId: 2 }
 ];
 
 const barisPengguna: SqlValue[][] = [];
@@ -50,10 +50,10 @@ for (const p of pengguna) {
 }
 
 const proyek = [
-	{ id: 1, name: 'Website Toko Roti', clientId: 1, deadline: '2026-12-31' },
-	{ id: 2, name: 'Aplikasi Pemesanan Roti', clientId: 1, deadline: '2027-01-31' },
-	{ id: 3, name: 'Website Kafe Senja', clientId: 2, deadline: '2026-12-31' },
-	{ id: 4, name: 'Aplikasi Kasir Kafe', clientId: 2, deadline: '2027-01-31' }
+	{ id: 1, name: 'Bakery Website', clientId: 1, deadline: '2026-12-31' },
+	{ id: 2, name: 'Bakery Ordering App', clientId: 1, deadline: '2027-01-31' },
+	{ id: 3, name: 'Senja Cafe Website', clientId: 2, deadline: '2026-12-31' },
+	{ id: 4, name: 'Cafe POS App', clientId: 2, deadline: '2027-01-31' }
 ];
 
 const klienProyek: Record<number, number> = { 1: 5, 2: 5, 3: 6, 4: 6 };
@@ -70,10 +70,10 @@ const anggota = [
 ];
 
 const milestone = [
-	[1, 1, 'Desain selesai', '2026-11-20'],
-	[2, 1, 'Rilis beta', '2026-12-15'],
-	[3, 3, 'Desain selesai', '2026-11-25'],
-	[4, 3, 'Rilis beta', '2026-12-20']
+	[1, 1, 'Design complete', '2026-11-20'],
+	[2, 1, 'Beta release', '2026-12-15'],
+	[3, 3, 'Design complete', '2026-11-25'],
+	[4, 3, 'Beta release', '2026-12-20']
 ];
 
 const tugas = [
@@ -81,7 +81,7 @@ const tugas = [
 		id: 1,
 		projectId: 1,
 		milestoneId: 1,
-		title: 'Buat halaman beranda',
+		title: 'Build home page',
 		assigneeId: 3,
 		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
 	},
@@ -89,7 +89,7 @@ const tugas = [
 		id: 2,
 		projectId: 1,
 		milestoneId: 1,
-		title: 'Desain katalog produk',
+		title: 'Design product catalog',
 		assigneeId: 3,
 		jalur: ['To Do', 'In Progress', 'In Review']
 	},
@@ -97,7 +97,7 @@ const tugas = [
 		id: 3,
 		projectId: 1,
 		milestoneId: 2,
-		title: 'Integrasi formulir pesanan',
+		title: 'Integrate order form',
 		assigneeId: 3,
 		jalur: ['To Do', 'In Progress']
 	},
@@ -105,7 +105,7 @@ const tugas = [
 		id: 4,
 		projectId: 1,
 		milestoneId: 2,
-		title: 'Pengujian di ponsel',
+		title: 'Test on mobile',
 		assigneeId: null,
 		jalur: ['To Do']
 	},
@@ -113,7 +113,7 @@ const tugas = [
 		id: 5,
 		projectId: 2,
 		milestoneId: null,
-		title: 'Rancang alur pemesanan',
+		title: 'Design ordering flow',
 		assigneeId: 3,
 		jalur: ['To Do', 'In Progress']
 	},
@@ -121,7 +121,7 @@ const tugas = [
 		id: 6,
 		projectId: 2,
 		milestoneId: null,
-		title: 'Buat halaman keranjang',
+		title: 'Build cart page',
 		assigneeId: 3,
 		jalur: ['To Do']
 	},
@@ -129,7 +129,7 @@ const tugas = [
 		id: 7,
 		projectId: 2,
 		milestoneId: null,
-		title: 'Perbaiki warna tombol',
+		title: 'Fix button colors',
 		assigneeId: 3,
 		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
 	},
@@ -137,7 +137,7 @@ const tugas = [
 		id: 8,
 		projectId: 3,
 		milestoneId: 3,
-		title: 'Buat halaman menu',
+		title: 'Build menu page',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
 	},
@@ -145,7 +145,7 @@ const tugas = [
 		id: 9,
 		projectId: 3,
 		milestoneId: 3,
-		title: 'Desain halaman reservasi',
+		title: 'Design reservation page',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress', 'In Review']
 	},
@@ -153,7 +153,7 @@ const tugas = [
 		id: 10,
 		projectId: 3,
 		milestoneId: 4,
-		title: 'Pasang peta lokasi',
+		title: 'Add location map',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress']
 	},
@@ -161,7 +161,7 @@ const tugas = [
 		id: 11,
 		projectId: 3,
 		milestoneId: 4,
-		title: 'Tulis konten tentang kami',
+		title: 'Write about-us content',
 		assigneeId: null,
 		jalur: ['To Do']
 	},
@@ -169,7 +169,7 @@ const tugas = [
 		id: 12,
 		projectId: 3,
 		milestoneId: 4,
-		title: 'Optimasi kecepatan',
+		title: 'Optimize performance',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
 	},
@@ -177,7 +177,7 @@ const tugas = [
 		id: 13,
 		projectId: 4,
 		milestoneId: null,
-		title: 'Rancang database kasir',
+		title: 'Design POS database',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress']
 	},
@@ -185,7 +185,7 @@ const tugas = [
 		id: 14,
 		projectId: 4,
 		milestoneId: null,
-		title: 'Buat halaman laporan harian',
+		title: 'Build daily report page',
 		assigneeId: 4,
 		jalur: ['To Do']
 	},
@@ -193,15 +193,15 @@ const tugas = [
 		id: 15,
 		projectId: 4,
 		milestoneId: null,
-		title: 'Siapkan login kasir',
+		title: 'Set up cashier login',
 		assigneeId: 4,
 		jalur: ['To Do', 'In Progress', 'In Review']
 	}
 ];
 
 const alasanRevisi: Record<number, string> = {
-	7: 'Warna tombol belum sesuai identitas toko',
-	12: 'Halaman masih lambat dibuka di ponsel'
+	7: 'Button colors do not match the store branding',
+	12: 'The page is still slow to load on mobile'
 };
 
 const prioritas = ['High', 'Medium', 'Low'];
@@ -211,7 +211,7 @@ const barisTugas: SqlValue[][] = tugas.map((t) => [
 	t.projectId,
 	t.milestoneId,
 	t.title,
-	'Tugas contoh: ' + t.title,
+	'Sample task: ' + t.title,
 	t.jalur[t.jalur.length - 1],
 	prioritas[t.id % 3],
 	t.assigneeId,
@@ -259,16 +259,16 @@ for (const t of tugas) {
 }
 
 const komentar = [
-	[1, 2, 2, 'Tolong pakai foto produk asli untuk katalog.', waktu(3)],
-	[2, 2, 3, 'Siap, foto sedang saya siapkan.', waktu(4)],
-	[3, 7, 5, 'Warnanya mohon disamakan dengan logo toko.', waktu(6)],
-	[4, 9, 6, 'Apakah reservasi bisa dibuat untuk 10 orang?', waktu(7)]
+	[1, 2, 2, 'Please use real product photos for the catalog.', waktu(3)],
+	[2, 2, 3, 'Sure, I am preparing the photos.', waktu(4)],
+	[3, 7, 5, 'Please match the colors with the store logo.', waktu(6)],
+	[4, 9, 6, 'Can reservations be made for 10 people?', waktu(7)]
 ];
 
 const notifikasi = [
-	[1, 3, 'You have a new task: Integrasi formulir pesanan', false, waktu(5)],
-	[2, 5, 'Task "Desain katalog produk" siap direview', false, waktu(6)],
-	[3, 4, 'Klien meminta revisi pada "Optimasi kecepatan"', true, waktu(8)]
+	[1, 3, 'You have a new task: Integrate order form', false, waktu(5)],
+	[2, 5, 'Task ready for review: Design product catalog', false, waktu(6)],
+	[3, 4, 'Client requested a revision: Optimize performance', true, waktu(8)]
 ];
 
 const hapus = [
@@ -342,4 +342,4 @@ const sql = [
 
 mkdirSync('.wrangler', { recursive: true });
 writeFileSync('.wrangler/seed.sql', sql.join('\n') + '\n');
-console.log(`Seed dibuat: ${sql.length} perintah SQL di .wrangler/seed.sql`);
+console.log(`Seed created: ${sql.length} SQL statements in .wrangler/seed.sql`);

@@ -16,14 +16,14 @@ beforeEach(async () => {
 		id: 1,
 		name: 'Budi',
 		email: 'budi@x.com',
-		passwordHash: await hashPassword('latihan123'),
+		passwordHash: await hashPassword('demo12345'),
 		role: 'Developer'
 	});
 });
 
 describe('masuk (login dari database)', () => {
 	it('email dan password benar mengembalikan data pengguna tanpa password', async () => {
-		const hasil = await signIn(db, 'budi@x.com', 'latihan123');
+		const hasil = await signIn(db, 'budi@x.com', 'demo12345');
 
 		expect(hasil).toEqual({ id: 1, name: 'Budi', role: 'Developer', clientId: null });
 	});
@@ -33,6 +33,6 @@ describe('masuk (login dari database)', () => {
 	});
 
 	it('email yang tidak terdaftar ditolak', async () => {
-		expect(await signIn(db, 'tidak-ada@x.com', 'latihan123')).toBeNull();
+		expect(await signIn(db, 'tidak-ada@x.com', 'demo12345')).toBeNull();
 	});
 });
