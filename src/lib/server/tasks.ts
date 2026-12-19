@@ -6,6 +6,7 @@ import { hasAccess } from './access.ts';
 type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Daftar nomor proyek yang boleh dilihat pengguna, dipakai untuk menyaring task dan dashboard.
 export async function allowedProjectIds(db: Db, user: AppUser): Promise<number[]> {
 	if (user.role === 'Admin') {
 		const semua = await db.select({ id: project.id }).from(project);
@@ -28,6 +29,7 @@ export async function allowedProjectIds(db: Db, user: AppUser): Promise<number[]
 	return ikut.map((p) => p.id);
 }
 
+// Daftar task, hanya dari proyek yang boleh dilihat pengguna.
 export async function listTasks(db: Db, user: AppUser) {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return [];
@@ -35,6 +37,7 @@ export async function listTasks(db: Db, user: AppUser) {
 	return db.select().from(task).where(inArray(task.projectId, ids)).orderBy(asc(task.id));
 }
 
+// Satu task, atau null kalau tidak ada atau bukan hak pengguna (endpoint menjawab 404 untuk keduanya).
 export async function getTask(db: Db, user: AppUser, id: number) {
 	const [t] = await db.select().from(task).where(eq(task.id, id)).limit(1);
 	if (!t || !(await hasAccess(db, user, t.projectId))) return null;
@@ -42,6 +45,7 @@ export async function getTask(db: Db, user: AppUser, id: number) {
 	return t;
 }
 
+// Log aktivitas satu proyek, berurutan dari yang paling lama.
 export function projectLog(db: Db, projectId: number) {
 	return db
 		.select()
@@ -50,6 +54,7 @@ export function projectLog(db: Db, projectId: number) {
 		.orderBy(asc(activityLog.id));
 }
 
+// Membaca log proyek dengan pemeriksaan: bukan anggota dijawab 404, bukan Admin atau PM dijawab 403.
 export async function readLog(db: Db, user: AppUser, projectId: number) {
 	if (!(await hasAccess(db, user, projectId))) {
 		return { status: 404, body: { message: 'Project not found' } };
@@ -60,6 +65,7 @@ export async function readLog(db: Db, user: AppUser, projectId: number) {
 	return { status: 200, body: await projectLog(db, projectId) };
 }
 
+// Riwayat keputusan klien (approve atau revisi) untuk satu task, atau null kalau tidak berhak.
 export async function decisionHistory(db: Db, user: AppUser, taskId: number) {
 	const t = await getTask(db, user, taskId);
 	if (!t) return null;

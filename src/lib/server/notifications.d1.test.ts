@@ -13,12 +13,12 @@ beforeEach(async () => {
 
 	await db.insert(user).values([
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
-		{ id: 4, name: 'Dev Dua', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
+		{ id: 4, name: 'Second Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
 	]);
 	await db.insert(notification).values([
-		{ id: 1, userId: 3, message: 'Pertama', createdAt: '2026-12-01T00:00:00.000Z' },
-		{ id: 2, userId: 3, message: 'Kedua', createdAt: '2026-12-02T00:00:00.000Z' },
-		{ id: 3, userId: 4, message: 'Milik orang lain', createdAt: '2026-12-03T00:00:00.000Z' }
+		{ id: 1, userId: 3, message: 'First', createdAt: '2026-12-01T00:00:00.000Z' },
+		{ id: 2, userId: 3, message: 'Second', createdAt: '2026-12-02T00:00:00.000Z' },
+		{ id: 3, userId: 4, message: 'Belongs to someone else', createdAt: '2026-12-03T00:00:00.000Z' }
 	]);
 });
 
@@ -26,7 +26,7 @@ describe('notifikasi (database)', () => {
 	it('hanya memuat notifikasi milik sendiri, terbaru di atas', async () => {
 		const hasil = await listNotifications(db, 3);
 
-		expect(hasil.map((n) => n.message)).toEqual(['Kedua', 'Pertama']);
+		expect(hasil.map((n) => n.message)).toEqual(['Second', 'First']);
 	});
 
 	it('notifikasi baru belum dibaca', async () => {

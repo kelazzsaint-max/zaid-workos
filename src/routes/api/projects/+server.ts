@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { createProject, listProjects } from '#lib/server/projects.ts';
 
+// GET /api/projects: daftar proyek yang boleh dilihat pengguna.
 export async function GET({ locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });
@@ -11,6 +12,7 @@ export async function GET({ locals }) {
 	return json(await listProjects(getDb(env.DB), locals.user));
 }
 
+// POST /api/projects: membuat proyek baru (Admin atau PM).
 export async function POST({ request, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

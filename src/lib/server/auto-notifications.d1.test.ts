@@ -35,8 +35,8 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
@@ -47,7 +47,7 @@ beforeEach(async () => {
 	]);
 	await db
 		.insert(project)
-		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+		.values({ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
@@ -89,7 +89,7 @@ describe('notifikasi otomatis saat review (database)', () => {
 	});
 
 	it('klien minta revisi: assignee diberi tahu', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Perbaiki warna');
+		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Fix the colors');
 
 		expect(hasil.status).toBe(200);
 		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([

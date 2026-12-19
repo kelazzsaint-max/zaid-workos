@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { deleteSession } from '#lib/server/session.ts';
 
+// POST /api/auth/logout: menghapus sesi di database dan cookie-nya.
 export async function POST({ cookies, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

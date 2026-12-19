@@ -4,6 +4,7 @@ import { getDb } from '#lib/server/db/index.ts';
 import { signIn } from '#lib/server/auth.ts';
 import { createSession } from '#lib/server/session.ts';
 
+// POST /api/auth/login: memeriksa email dan password, membuat sesi, dan menitipkan cookie sesi.
 export async function POST({ request, cookies }) {
 	const body = (await request.json().catch(() => ({}))) as { email?: unknown; password?: unknown };
 

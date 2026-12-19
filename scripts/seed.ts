@@ -6,10 +6,12 @@ type SqlValue = string | number | boolean | null;
 const PASSWORD_DEMO = 'demo12345';
 const AWAL = Date.UTC(2026, 10, 1);
 
+// Tanggal contoh: hari ke-N sejak 1 November 2026 dalam format ISO.
 function waktu(hariKe: number): string {
 	return new Date(AWAL + hariKe * 24 * 60 * 60 * 1000).toISOString();
 }
 
+// Mengubah nilai JavaScript menjadi teks SQL yang aman; tanda kutip di dalam teks digandakan.
 function q(nilai: SqlValue): string {
 	if (nilai === null) return 'NULL';
 	if (typeof nilai === 'number') return String(nilai);
@@ -17,6 +19,7 @@ function q(nilai: SqlValue): string {
 	return "'" + nilai.replaceAll("'", "''") + "'";
 }
 
+// Membuat satu perintah INSERT untuk setiap baris data.
 function insert(tabel: string, kolom: string[], data: SqlValue[][]): string[] {
 	return data.map(
 		(baris) => `INSERT INTO ${tabel} (${kolom.join(', ')}) VALUES (${baris.map(q).join(', ')});`

@@ -7,6 +7,7 @@ import { isValidDate } from './projects.ts';
 type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Daftar milestone proyek beserta progres: jumlah task dan jumlah yang sudah Approved.
 export async function listMilestones(db: Db, user: AppUser, projectId: number) {
 	if (!(await hasAccess(db, user, projectId))) return null;
 
@@ -30,6 +31,7 @@ export async function listMilestones(db: Db, user: AppUser, projectId: number) {
 	});
 }
 
+// Membuat milestone di proyek (Admin atau PM anggota proyek) dan mencatatnya di log.
 export async function createMilestone(
 	d1: D1Database,
 	user: AppUser,

@@ -4,6 +4,7 @@ import { notification } from './db/schema.ts';
 
 type Db = ReturnType<typeof getDb>;
 
+// Notifikasi milik pengguna sendiri, terbaru di atas.
 export function listNotifications(db: Db, userId: number) {
 	return db
 		.select()
@@ -12,6 +13,7 @@ export function listNotifications(db: Db, userId: number) {
 		.orderBy(desc(notification.id));
 }
 
+// Menandai notifikasi milik sendiri sebagai dibaca; milik orang lain dijawab 404.
 export async function markAsRead(db: Db, userId: number, id: number) {
 	const [diubah] = await db
 		.update(notification)

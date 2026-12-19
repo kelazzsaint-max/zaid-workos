@@ -24,36 +24,36 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
 		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
-		{ id: 7, name: 'PM Luar', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
+		{ id: 7, name: 'Outside PM', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
 	]);
 	await db
 		.insert(project)
-		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+		.values({ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
 	]);
-	await db.insert(milestone).values({ id: 1, projectId: 1, title: 'Milestone Awal' });
+	await db.insert(milestone).values({ id: 1, projectId: 1, title: 'Initial Milestone' });
 	await db.insert(task).values([
 		{ id: 1, projectId: 1, milestoneId: 1, title: 'Task 1', status: 'Approved' },
 		{ id: 2, projectId: 1, milestoneId: 1, title: 'Task 2', status: 'In Progress' },
 		{ id: 3, projectId: 1, milestoneId: 1, title: 'Task 3', status: 'To Do' },
-		{ id: 4, projectId: 1, title: 'Task 4 tanpa milestone', status: 'Approved' }
+		{ id: 4, projectId: 1, title: 'Task 4 without milestone', status: 'Approved' }
 	]);
 });
 
 describe('milestone (database)', () => {
 	it('PM anggota membuat milestone: tersimpan dan log tercatat', async () => {
 		const hasil = await createMilestone(env.DB, pm, 1, {
-			title: 'Rilis Beta',
+			title: 'Beta Release',
 			dueDate: '2027-01-15'
 		});
 		const id = (hasil.body as { id: number }).id;
@@ -61,11 +61,11 @@ describe('milestone (database)', () => {
 		const log = await projectLog(db, 1);
 
 		expect(hasil.status).toBe(201);
-		expect(m.title).toBe('Rilis Beta');
+		expect(m.title).toBe('Beta Release');
 		expect(m.dueDate).toBe('2027-01-15');
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create milestone');
-		expect(log[0].after).toBe('Rilis Beta');
+		expect(log[0].after).toBe('Beta Release');
 	});
 
 	it('Developer anggota tidak boleh membuat milestone (403)', async () => {

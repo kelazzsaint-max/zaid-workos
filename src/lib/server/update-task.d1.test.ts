@@ -35,19 +35,19 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
-		{ id: 6, name: 'Dev Dua', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
-		{ id: 8, name: 'Dev Luar', email: 'd3@x.com', passwordHash: 'x', role: 'Developer' }
+		{ id: 6, name: 'Second Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 8, name: 'Outside Dev', email: 'd3@x.com', passwordHash: 'x', role: 'Developer' }
 	]);
 	await db
 		.insert(project)
-		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+		.values({ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' },

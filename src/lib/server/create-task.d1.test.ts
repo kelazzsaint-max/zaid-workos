@@ -33,19 +33,19 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
-		{ id: 6, name: 'Dev Lain', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
-		{ id: 7, name: 'PM Lain', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
+		{ id: 6, name: 'Other Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 7, name: 'Other PM', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
 	]);
 	await db.insert(project).values([
-		{ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
-		{ id: 2, name: 'Proyek 2', clientId: 2, deadline: '2026-12-31', createdBy: 7 }
+		{ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
+		{ id: 2, name: 'Project 2', clientId: 2, deadline: '2026-12-31', createdBy: 7 }
 	]);
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
@@ -61,7 +61,7 @@ beforeEach(async () => {
 describe('buat task (database)', () => {
 	it('PM membuat task: tersimpan To Do versi 1, log dan notifikasi assignee tercatat', async () => {
 		const hasil = await createTask(env.DB, pm, 1, {
-			title: 'Task Baru',
+			title: 'New Task',
 			assigneeId: 3,
 			priority: 'High',
 			dueDate: '2026-12-20',
@@ -79,12 +79,12 @@ describe('buat task (database)', () => {
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create task');
 		expect(notif.length).toBe(1);
-		expect(notif[0].message).toBe('You have a new task: Task Baru');
+		expect(notif[0].message).toBe('You have a new task: New Task');
 		expect(notif[0].isRead).toBe(false);
 	});
 
 	it('task tanpa assignee tidak membuat notifikasi', async () => {
-		const hasil = await createTask(env.DB, pm, 1, { title: 'Tanpa Pengerja' });
+		const hasil = await createTask(env.DB, pm, 1, { title: 'Without Assignee' });
 
 		expect(hasil.status).toBe(201);
 		expect((await db.select().from(notification)).length).toBe(0);

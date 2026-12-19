@@ -18,17 +18,17 @@ describe('hash password', () => {
 	it('menolak password yang salah', async () => {
 		const hasil = await hashPassword('demo12345');
 
-		expect(await verifyPassword('salah', hasil)).toBe(false);
+		expect(await verifyPassword('wrong', hasil)).toBe(false);
 	});
 
 	it('menghasilkan hash berbeda untuk password yang sama karena salt acak', async () => {
-		const satu = await hashPassword('demo12345');
-		const dua = await hashPassword('demo12345');
+		const first = await hashPassword('demo12345');
+		const second = await hashPassword('demo12345');
 
-		expect(satu).not.toBe(dua);
+		expect(first).not.toBe(second);
 	});
 
 	it('menolak format hash yang rusak', async () => {
-		expect(await verifyPassword('demo12345', 'bukan-hash')).toBe(false);
+		expect(await verifyPassword('demo12345', 'not-a-hash')).toBe(false);
 	});
 });

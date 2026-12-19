@@ -5,6 +5,7 @@ import { project, projectMember } from './db/schema.ts';
 type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Inti isolasi data (A1): apakah pengguna berhak atas proyek ini? Admin semua, Client hanya proyek klien-nya, PM dan Developer hanya proyek yang diikuti.
 export async function hasAccess(db: Db, user: AppUser, projectId: number): Promise<boolean> {
 	const [p] = await db.select().from(project).where(eq(project.id, projectId)).limit(1);
 	if (!p) return false;

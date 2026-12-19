@@ -23,8 +23,8 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 1, name: 'Admin', email: 'a@x.com', passwordHash: 'x', role: 'Admin' },
@@ -32,11 +32,11 @@ beforeEach(async () => {
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
 		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
-		{ id: 6, name: 'Dev Lain', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
+		{ id: 6, name: 'Other Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
 	]);
 	await db.insert(project).values([
-		{ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
-		{ id: 2, name: 'Proyek 2', clientId: 2, deadline: '2026-12-31', createdBy: 2 }
+		{ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
+		{ id: 2, name: 'Project 2', clientId: 2, deadline: '2026-12-31', createdBy: 2 }
 	]);
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
@@ -167,7 +167,7 @@ describe('riwayat keputusan klien (database)', () => {
 				projectId: 1,
 				clientUserId: 4,
 				decision: 'Revision',
-				reason: 'Perbaiki warna',
+				reason: 'Fix the colors',
 				createdAt: '2026-12-02T00:00:00.000Z'
 			},
 			{
@@ -186,7 +186,7 @@ describe('riwayat keputusan klien (database)', () => {
 		const hasil = await decisionHistory(db, client1, 1);
 
 		expect(hasil?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
-		expect(hasil?.[0].reason).toBe('Perbaiki warna');
+		expect(hasil?.[0].reason).toBe('Fix the colors');
 	});
 
 	it('Client dari klien lain mendapat null (jadi 404)', async () => {

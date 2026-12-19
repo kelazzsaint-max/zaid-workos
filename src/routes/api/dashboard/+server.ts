@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { dashboard } from '#lib/server/dashboard.ts';
 
+// GET /api/dashboard: progres proyek, task terlambat, dan pekerjaan aktif.
 export async function GET({ locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

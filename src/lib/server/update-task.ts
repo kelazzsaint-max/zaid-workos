@@ -7,6 +7,7 @@ import { getTask } from './tasks.ts';
 type AppUser = { id: number; role: string; clientId: number | null };
 type FieldValue = string | number | null;
 
+// Pemetaan nama kolom di JSON ke nama kolom database; hanya nama dari daftar ini yang masuk ke perintah SQL.
 const COLUMNS = {
 	title: 'title',
 	description: 'description',
@@ -19,6 +20,7 @@ type FieldKey = keyof typeof COLUMNS;
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
 
+// Mengubah isi task (judul, deskripsi, prioritas, tenggat, assignee, milestone) dengan penjagaan version; status tidak bisa diubah lewat sini.
 export async function updateTask(
 	d1: D1Database,
 	user: AppUser,

@@ -7,10 +7,12 @@ import { allowedProjectIds } from './tasks.ts';
 type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Memeriksa teks tanggal berformat YYYY-MM-DD yang benar-benar ada di kalender.
 export function isValidDate(teks: string): boolean {
 	return /^\d{4}-\d{2}-\d{2}$/.test(teks) && !Number.isNaN(Date.parse(teks));
 }
 
+// Daftar proyek yang boleh dilihat pengguna.
 export async function listProjects(db: Db, user: AppUser) {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return [];
@@ -18,6 +20,7 @@ export async function listProjects(db: Db, user: AppUser) {
 	return db.select().from(project).where(inArray(project.id, ids)).orderBy(asc(project.id));
 }
 
+// Satu proyek, atau null kalau tidak ada atau bukan hak pengguna.
 export async function getProject(db: Db, user: AppUser, id: number) {
 	if (!(await hasAccess(db, user, id))) return null;
 
@@ -25,6 +28,7 @@ export async function getProject(db: Db, user: AppUser, id: number) {
 	return p ?? null;
 }
 
+// Membuat proyek baru (Admin atau PM); kalau pembuatnya PM, ia otomatis menjadi anggota.
 export async function createProject(
 	d1: D1Database,
 	user: AppUser,
@@ -80,6 +84,7 @@ export async function createProject(
 	return { status: 201, body: baru };
 }
 
+// Menambah anggota proyek (hanya PM atau Developer); pasangan yang sama tidak bisa dimasukkan dua kali.
 export async function addMember(
 	d1: D1Database,
 	user: AppUser,

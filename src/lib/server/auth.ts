@@ -9,6 +9,7 @@ type Db = ReturnType<typeof getDb>;
 // dan waktu responsnya tidak membocorkan email mana yang ada.
 const HASH_TIRUAN = 'pbkdf2-sha256$100000$' + 'A'.repeat(22) + '==$' + 'A'.repeat(43) + '=';
 
+// Login: mencocokkan email dan password, lalu mengembalikan data pengguna tanpa password, atau null kalau salah.
 export async function signIn(db: Db, email: string, password: string) {
 	const [baris] = await db.select().from(user).where(eq(user.email, email)).limit(1);
 

@@ -32,6 +32,7 @@ type DashboardResult = {
 
 const ACTIVE_STATUSES: string[] = ['In Progress', 'In Review', 'Revision'];
 
+// Ringkasan dashboard: progres proyek, task terlambat, dan pekerjaan aktif dari proyek yang boleh dilihat pengguna.
 export async function dashboard(db: Db, user: AppUser, hariIni: string): Promise<DashboardResult> {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return { projects: [], lateTasks: [], activeTasks: [] };

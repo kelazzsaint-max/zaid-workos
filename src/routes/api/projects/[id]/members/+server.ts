@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { env } from 'cloudflare:workers';
 import { addMember } from '#lib/server/projects.ts';
 
+// POST /api/projects/:id/members: menambah anggota proyek.
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

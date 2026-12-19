@@ -41,8 +41,8 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
@@ -52,7 +52,7 @@ beforeEach(async () => {
 	]);
 	await db
 		.insert(project)
-		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+		.values({ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
@@ -81,12 +81,12 @@ describe('review klien (database)', () => {
 	});
 
 	it('minta revisi dengan alasan: alasan tersimpan di riwayat', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Warna logo kurang sesuai');
+		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Logo color does not match');
 		const riwayat = await decisionsOf(2);
 
 		expect(hasil.status).toBe(200);
 		expect((await fetchTask(2)).status).toBe('Revision');
-		expect(riwayat[0].reason).toBe('Warna logo kurang sesuai');
+		expect(riwayat[0].reason).toBe('Logo color does not match');
 	});
 
 	it('minta revisi tanpa alasan ditolak 422 dan tidak mengubah apa pun', async () => {
@@ -119,7 +119,7 @@ describe('review klien (database)', () => {
 	it('dua keputusan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
 		const hasil = await Promise.all([
 			decide(env.DB, client1, 2, 'Approved', 1, null),
-			decide(env.DB, client1, 2, 'Revision', 1, 'Perlu perbaikan')
+			decide(env.DB, client1, 2, 'Revision', 1, 'Needs improvement')
 		]);
 
 		expect(hasil.filter((h) => h.status === 200).length).toBe(1);

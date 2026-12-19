@@ -17,6 +17,7 @@ type TaskInput = {
 const PRIORITIES = ['Low', 'Medium', 'High'] as const;
 type Priority = (typeof PRIORITIES)[number];
 
+// Membuat task baru di proyek, lengkap dengan validasi isi, log, dan notifikasi ke assignee.
 export async function createTask(
 	d1: D1Database,
 	user: AppUser,

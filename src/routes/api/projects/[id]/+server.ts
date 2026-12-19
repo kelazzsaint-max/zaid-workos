@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { getProject } from '#lib/server/projects.ts';
 
+// GET /api/projects/:id: detail satu proyek.
 export async function GET({ params, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

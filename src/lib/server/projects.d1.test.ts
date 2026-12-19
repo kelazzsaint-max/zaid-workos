@@ -22,20 +22,20 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
 		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
-		{ id: 6, name: 'Dev Lain', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
-		{ id: 7, name: 'PM Lain', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
+		{ id: 6, name: 'Other Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' },
+		{ id: 7, name: 'Other PM', email: 'p2@x.com', passwordHash: 'x', role: 'PM' }
 	]);
 	await db
 		.insert(project)
-		.values({ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
+		.values({ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 });
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
@@ -45,7 +45,7 @@ beforeEach(async () => {
 describe('proyek dan anggota (database)', () => {
 	it('PM membuat proyek: tersimpan, PM jadi anggota, dan log tercatat', async () => {
 		const hasil = await createProject(env.DB, pm, {
-			name: 'Proyek Baru',
+			name: 'New Project',
 			clientId: 2,
 			deadline: '2027-01-31'
 		});
@@ -58,7 +58,7 @@ describe('proyek dan anggota (database)', () => {
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create project');
 		expect(log[0].before).toBeNull();
-		expect(log[0].after).toBe('Proyek Baru');
+		expect(log[0].after).toBe('New Project');
 	});
 
 	it('Developer tidak boleh membuat proyek (403)', async () => {
@@ -99,7 +99,7 @@ describe('proyek dan anggota (database)', () => {
 
 	it('Client dari klien lain tidak bisa membuka detail proyek (null)', async () => {
 		expect(await getProject(db, client2, 1)).toBeNull();
-		expect((await getProject(db, client1, 1))?.name).toBe('Proyek 1');
+		expect((await getProject(db, client1, 1))?.name).toBe('Project 1');
 	});
 
 	it('PM anggota menambah Developer: tersimpan dan log tercatat', async () => {

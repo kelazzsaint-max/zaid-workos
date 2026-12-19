@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { listComments, writeComment } from '#lib/server/comments.ts';
 
+// GET /api/tasks/:id/comments: daftar komentar task.
 export async function GET({ params, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });
@@ -16,6 +17,7 @@ export async function GET({ params, locals }) {
 	return json(hasil);
 }
 
+// POST /api/tasks/:id/comments: menulis komentar di task.
 export async function POST({ params, request, locals }) {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });

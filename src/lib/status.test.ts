@@ -42,7 +42,7 @@ describe('alur status task', () => {
 		expect(canTransition('Approved', 'Revision')).toBe(false);
 	});
 
-	it('menolak Tidur ke Approved', () => {
-		expect(canTransition('Tidur', 'Approved')).toBe(false);
+	it('menolak status tak dikenal ke Approved', () => {
+		expect(canTransition('Unknown', 'Approved')).toBe(false);
 	});
 });

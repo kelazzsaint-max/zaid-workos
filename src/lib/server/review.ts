@@ -5,6 +5,7 @@ import { getTask } from './tasks.ts';
 
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Keputusan klien: approve atau minta revisi (alasan wajib untuk revisi). Menulis status, riwayat keputusan, log, dan notifikasi sekaligus.
 export async function decide(
 	d1: D1Database,
 	user: AppUser,

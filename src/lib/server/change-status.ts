@@ -6,6 +6,7 @@ import { canRoleTransition, canTransition } from '../status.ts';
 
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Mengubah status task (A2 dan A3): periksa akses, alur, role, dan version, lalu tulis status, log, dan notifikasi dalam satu batch atomik.
 export async function changeStatus(
 	d1: D1Database,
 	user: AppUser,

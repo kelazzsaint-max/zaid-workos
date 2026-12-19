@@ -21,20 +21,20 @@ beforeEach(async () => {
 	await db.delete(client);
 
 	await db.insert(client).values([
-		{ id: 1, name: 'Klien Satu' },
-		{ id: 2, name: 'Klien Dua' }
+		{ id: 1, name: 'Client One' },
+		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
 		{ id: 5, name: 'C2', email: 'c2@x.com', passwordHash: 'x', role: 'Client', clientId: 2 },
-		{ id: 6, name: 'Dev Luar', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
+		{ id: 6, name: 'Outside Dev', email: 'd2@x.com', passwordHash: 'x', role: 'Developer' }
 	]);
 	await db.insert(project).values([
-		{ id: 1, name: 'Proyek 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
-		{ id: 2, name: 'Proyek 2', clientId: 2, deadline: '2026-12-31', createdBy: 2 },
-		{ id: 3, name: 'Proyek 3', clientId: 2, deadline: '2026-12-31', createdBy: 2 }
+		{ id: 1, name: 'Project 1', clientId: 1, deadline: '2026-12-31', createdBy: 2 },
+		{ id: 2, name: 'Project 2', clientId: 2, deadline: '2026-12-31', createdBy: 2 },
+		{ id: 3, name: 'Project 3', clientId: 2, deadline: '2026-12-31', createdBy: 2 }
 	]);
 	await db.insert(projectMember).values([
 		{ userId: 2, projectId: 1, joinedAt: '2026-12-01' },
@@ -53,7 +53,7 @@ beforeEach(async () => {
 });
 
 describe('dashboard (database)', () => {
-	it('progres projects: jumlah task, jumlah Approved, dan persen selesai', async () => {
+	it('progres proyek: jumlah task, jumlah Approved, dan persen selesai', async () => {
 		const hasil = await dashboard(db, client1, HARI_INI);
 
 		expect(hasil.projects.length).toBe(1);
@@ -62,7 +62,7 @@ describe('dashboard (database)', () => {
 		expect(hasil.projects[0].percentComplete).toBe(17);
 	});
 
-	it('projects tanpa task punya persen selesai 0', async () => {
+	it('proyek tanpa task punya persen selesai 0', async () => {
 		const hasil = await dashboard(db, client2, HARI_INI);
 		const proyekKosong = hasil.projects.find((p) => p.id === 3);
 
@@ -95,7 +95,7 @@ describe('dashboard (database)', () => {
 		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5, 6]);
 	});
 
-	it('Client hanya melihat data projects klien-nya', async () => {
+	it('Client hanya melihat data proyek klien-nya', async () => {
 		const hasil = await dashboard(db, client1, HARI_INI);
 
 		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
@@ -103,14 +103,14 @@ describe('dashboard (database)', () => {
 		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5]);
 	});
 
-	it('Developer anggota hanya melihat projects yang diikuti', async () => {
+	it('Developer anggota hanya melihat proyek yang diikuti', async () => {
 		const hasil = await dashboard(db, dev, HARI_INI);
 
 		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
 		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5]);
 	});
 
-	it('pengguna tanpa projects mendapat dashboard kosong', async () => {
+	it('pengguna tanpa proyek mendapat dashboard kosong', async () => {
 		const hasil = await dashboard(db, devLuar, HARI_INI);
 
 		expect(hasil).toEqual({ projects: [], lateTasks: [], activeTasks: [] });

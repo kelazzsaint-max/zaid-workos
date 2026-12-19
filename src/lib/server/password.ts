@@ -9,6 +9,7 @@ function dariBase64(teks: string): Uint8Array<ArrayBuffer> {
 	return Uint8Array.from(atob(teks), (c) => c.charCodeAt(0));
 }
 
+// Mengacak password bersama salt dengan PBKDF2-SHA256 dan mengembalikan byte hasilnya.
 async function turunkan(
 	password: string,
 	salt: Uint8Array<ArrayBuffer>,
@@ -29,12 +30,14 @@ async function turunkan(
 	return new Uint8Array(bits);
 }
 
+// Membuat hash untuk disimpan dengan format pbkdf2-sha256$iterasi$salt$hash; password asli tidak ikut tersimpan.
 export async function hashPassword(password: string): Promise<string> {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
 	const hash = await turunkan(password, salt, ITERASI);
 	return `pbkdf2-sha256$${ITERASI}$${keBase64(salt)}$${keBase64(hash)}`;
 }
 
+// Memeriksa password terhadap hash tersimpan; perbandingannya tidak berhenti di selisih pertama supaya waktunya tidak membocorkan apa pun.
 export async function verifyPassword(password: string, tersimpan: string): Promise<boolean> {
 	const bagian = tersimpan.split('$');
 	if (bagian.length !== 4 || bagian[0] !== 'pbkdf2-sha256') return false;

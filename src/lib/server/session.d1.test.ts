@@ -11,7 +11,7 @@ beforeEach(async () => {
 	await db.delete(user);
 	await db.delete(client);
 
-	await db.insert(client).values({ id: 1, name: 'Klien Satu' });
+	await db.insert(client).values({ id: 1, name: 'Client One' });
 	await db.insert(user).values({
 		id: 1,
 		name: 'Budi',
@@ -30,18 +30,18 @@ describe('sesi login (database)', () => {
 	});
 
 	it('kode yang tidak dikenal ditolak', async () => {
-		expect(await getUserFromSession(db, 'kode-palsu')).toBeNull();
+		expect(await getUserFromSession(db, 'fake-token')).toBeNull();
 	});
 
 	it('sesi yang sudah kedaluwarsa ditolak', async () => {
 		await db.insert(session).values({
-			id: 'sesi-lama',
+			id: 'old-session',
 			userId: 1,
 			createdAt: '2020-01-01T00:00:00.000Z',
 			expiresAt: '2020-01-08T00:00:00.000Z'
 		});
 
-		expect(await getUserFromSession(db, 'sesi-lama')).toBeNull();
+		expect(await getUserFromSession(db, 'old-session')).toBeNull();
 	});
 
 	it('sesi yang dihapus tidak berlaku lagi', async () => {

@@ -29,10 +29,10 @@ describe('masuk (login dari database)', () => {
 	});
 
 	it('password salah ditolak', async () => {
-		expect(await signIn(db, 'budi@x.com', 'salah')).toBeNull();
+		expect(await signIn(db, 'budi@x.com', 'wrong')).toBeNull();
 	});
 
 	it('email yang tidak terdaftar ditolak', async () => {
-		expect(await signIn(db, 'tidak-ada@x.com', 'demo12345')).toBeNull();
+		expect(await signIn(db, 'missing@x.com', 'demo12345')).toBeNull();
 	});
 });

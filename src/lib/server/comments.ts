@@ -8,6 +8,7 @@ type AppUser = { id: number; role: string; clientId: number | null };
 
 const MAX_LENGTH = 2000;
 
+// Daftar komentar satu task beserta nama penulisnya, atau null kalau tidak berhak.
 export async function listComments(db: Db, user: AppUser, taskId: number) {
 	const t = await getTask(db, user, taskId);
 	if (!t) return null;
@@ -27,6 +28,7 @@ export async function listComments(db: Db, user: AppUser, taskId: number) {
 		.orderBy(asc(comment.id));
 }
 
+// Menulis komentar di task; isi wajib diisi dan maksimal 2000 karakter.
 export async function writeComment(db: Db, user: AppUser, taskId: number, isi: unknown) {
 	const t = await getTask(db, user, taskId);
 	if (!t) return { status: 404, body: { message: 'Task not found' } };
