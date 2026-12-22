@@ -3,35 +3,35 @@ import { hashPassword } from '#lib/server/password.ts';
 
 type SqlValue = string | number | boolean | null;
 
-const PASSWORD_DEMO = 'demo12345';
-const AWAL = Date.UTC(2026, 10, 1);
+const DEMO_PASSWORD = 'demo12345';
+const START = Date.UTC(2026, 10, 1);
 
 // Tanggal contoh: hari ke-N sejak 1 November 2026 dalam format ISO.
-function waktu(hariKe: number): string {
-	return new Date(AWAL + hariKe * 24 * 60 * 60 * 1000).toISOString();
+function timestamp(day: number): string {
+	return new Date(START + day * 24 * 60 * 60 * 1000).toISOString();
 }
 
 // Mengubah nilai JavaScript menjadi teks SQL yang aman; tanda kutip di dalam teks digandakan.
-function q(nilai: SqlValue): string {
-	if (nilai === null) return 'NULL';
-	if (typeof nilai === 'number') return String(nilai);
-	if (typeof nilai === 'boolean') return nilai ? '1' : '0';
-	return "'" + nilai.replaceAll("'", "''") + "'";
+function q(values: SqlValue): string {
+	if (values === null) return 'NULL';
+	if (typeof values === 'number') return String(values);
+	if (typeof values === 'boolean') return values ? '1' : '0';
+	return "'" + values.replaceAll("'", "''") + "'";
 }
 
 // Membuat satu perintah INSERT untuk setiap baris data.
-function insert(tabel: string, kolom: string[], data: SqlValue[][]): string[] {
+function insert(table: string, columns: string[], data: SqlValue[][]): string[] {
 	return data.map(
-		(baris) => `INSERT INTO ${tabel} (${kolom.join(', ')}) VALUES (${baris.map(q).join(', ')});`
+		(row) => `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${row.map(q).join(', ')});`
 	);
 }
 
-const klien = [
+const clientRow = [
 	[1, 'Jaya Bakery'],
 	[2, 'Senja Cafe']
 ];
 
-const pengguna = [
+const account = [
 	{ id: 1, name: 'Admin Khawarizmi', email: 'admin@example.com', role: 'Admin', clientId: null },
 	{ id: 2, name: 'Sinta', email: 'sinta@example.com', role: 'PM', clientId: null },
 	{ id: 3, name: 'Budi', email: 'budi@example.com', role: 'Developer', clientId: null },
@@ -40,28 +40,21 @@ const pengguna = [
 	{ id: 6, name: 'Cafe Owner', email: 'cafe@example.com', role: 'Client', clientId: 2 }
 ];
 
-const barisPengguna: SqlValue[][] = [];
-for (const p of pengguna) {
-	barisPengguna.push([
-		p.id,
-		p.name,
-		p.email,
-		await hashPassword(PASSWORD_DEMO),
-		p.role,
-		p.clientId
-	]);
+const userRows: SqlValue[][] = [];
+for (const p of account) {
+	userRows.push([p.id, p.name, p.email, await hashPassword(DEMO_PASSWORD), p.role, p.clientId]);
 }
 
-const proyek = [
+const projectList = [
 	{ id: 1, name: 'Bakery Website', clientId: 1, deadline: '2026-12-31' },
 	{ id: 2, name: 'Bakery Ordering App', clientId: 1, deadline: '2027-01-31' },
 	{ id: 3, name: 'Senja Cafe Website', clientId: 2, deadline: '2026-12-31' },
 	{ id: 4, name: 'Cafe POS App', clientId: 2, deadline: '2027-01-31' }
 ];
 
-const klienProyek: Record<number, number> = { 1: 5, 2: 5, 3: 6, 4: 6 };
+const clientUserByProject: Record<number, number> = { 1: 5, 2: 5, 3: 6, 4: 6 };
 
-const anggota = [
+const membership = [
 	[2, 1],
 	[2, 2],
 	[2, 3],
@@ -79,14 +72,14 @@ const milestone = [
 	[4, 3, 'Beta release', '2026-12-20']
 ];
 
-const tugas = [
+const taskList = [
 	{
 		id: 1,
 		projectId: 1,
 		milestoneId: 1,
 		title: 'Build home page',
 		assigneeId: 3,
-		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
+		steps: ['To Do', 'In Progress', 'In Review', 'Approved']
 	},
 	{
 		id: 2,
@@ -94,7 +87,7 @@ const tugas = [
 		milestoneId: 1,
 		title: 'Design product catalog',
 		assigneeId: 3,
-		jalur: ['To Do', 'In Progress', 'In Review']
+		steps: ['To Do', 'In Progress', 'In Review']
 	},
 	{
 		id: 3,
@@ -102,7 +95,7 @@ const tugas = [
 		milestoneId: 2,
 		title: 'Integrate order form',
 		assigneeId: 3,
-		jalur: ['To Do', 'In Progress']
+		steps: ['To Do', 'In Progress']
 	},
 	{
 		id: 4,
@@ -110,7 +103,7 @@ const tugas = [
 		milestoneId: 2,
 		title: 'Test on mobile',
 		assigneeId: null,
-		jalur: ['To Do']
+		steps: ['To Do']
 	},
 	{
 		id: 5,
@@ -118,7 +111,7 @@ const tugas = [
 		milestoneId: null,
 		title: 'Design ordering flow',
 		assigneeId: 3,
-		jalur: ['To Do', 'In Progress']
+		steps: ['To Do', 'In Progress']
 	},
 	{
 		id: 6,
@@ -126,7 +119,7 @@ const tugas = [
 		milestoneId: null,
 		title: 'Build cart page',
 		assigneeId: 3,
-		jalur: ['To Do']
+		steps: ['To Do']
 	},
 	{
 		id: 7,
@@ -134,7 +127,7 @@ const tugas = [
 		milestoneId: null,
 		title: 'Fix button colors',
 		assigneeId: 3,
-		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
+		steps: ['To Do', 'In Progress', 'In Review', 'Revision']
 	},
 	{
 		id: 8,
@@ -142,7 +135,7 @@ const tugas = [
 		milestoneId: 3,
 		title: 'Build menu page',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress', 'In Review', 'Approved']
+		steps: ['To Do', 'In Progress', 'In Review', 'Approved']
 	},
 	{
 		id: 9,
@@ -150,7 +143,7 @@ const tugas = [
 		milestoneId: 3,
 		title: 'Design reservation page',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress', 'In Review']
+		steps: ['To Do', 'In Progress', 'In Review']
 	},
 	{
 		id: 10,
@@ -158,7 +151,7 @@ const tugas = [
 		milestoneId: 4,
 		title: 'Add location map',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress']
+		steps: ['To Do', 'In Progress']
 	},
 	{
 		id: 11,
@@ -166,7 +159,7 @@ const tugas = [
 		milestoneId: 4,
 		title: 'Write about-us content',
 		assigneeId: null,
-		jalur: ['To Do']
+		steps: ['To Do']
 	},
 	{
 		id: 12,
@@ -174,7 +167,7 @@ const tugas = [
 		milestoneId: 4,
 		title: 'Optimize performance',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress', 'In Review', 'Revision']
+		steps: ['To Do', 'In Progress', 'In Review', 'Revision']
 	},
 	{
 		id: 13,
@@ -182,7 +175,7 @@ const tugas = [
 		milestoneId: null,
 		title: 'Design POS database',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress']
+		steps: ['To Do', 'In Progress']
 	},
 	{
 		id: 14,
@@ -190,7 +183,7 @@ const tugas = [
 		milestoneId: null,
 		title: 'Build daily report page',
 		assigneeId: 4,
-		jalur: ['To Do']
+		steps: ['To Do']
 	},
 	{
 		id: 15,
@@ -198,83 +191,73 @@ const tugas = [
 		milestoneId: null,
 		title: 'Set up cashier login',
 		assigneeId: 4,
-		jalur: ['To Do', 'In Progress', 'In Review']
+		steps: ['To Do', 'In Progress', 'In Review']
 	}
 ];
 
-const alasanRevisi: Record<number, string> = {
+const revisionReasons: Record<number, string> = {
 	7: 'Button colors do not match the store branding',
 	12: 'The page is still slow to load on mobile'
 };
 
-const prioritas = ['High', 'Medium', 'Low'];
+const priority = ['High', 'Medium', 'Low'];
 
-const barisTugas: SqlValue[][] = tugas.map((t) => [
+const taskRows: SqlValue[][] = taskList.map((t) => [
 	t.id,
 	t.projectId,
 	t.milestoneId,
 	t.title,
 	'Sample task: ' + t.title,
-	t.jalur[t.jalur.length - 1],
-	prioritas[t.id % 3],
+	t.steps[t.steps.length - 1],
+	priority[t.id % 3],
 	t.assigneeId,
 	`2026-12-${String(5 + t.id).padStart(2, '0')}`,
-	t.jalur.length
+	t.steps.length
 ]);
 
 const log: SqlValue[][] = [];
-const keputusan: SqlValue[][] = [];
-let nomorLog = 1;
-let nomorKeputusan = 1;
+const decisionRows: SqlValue[][] = [];
+let logId = 1;
+let decisionId = 1;
 
-for (const t of tugas) {
-	for (let i = 1; i < t.jalur.length; i++) {
-		const dari = t.jalur[i - 1];
-		const ke = t.jalur[i];
-		const olehKlien = ke === 'Approved' || ke === 'Revision';
-		const pelaku = olehKlien ? klienProyek[t.projectId] : (t.assigneeId ?? 2);
-		const kapan = waktu(t.id + i);
+for (const t of taskList) {
+	for (let i = 1; i < t.steps.length; i++) {
+		const from = t.steps[i - 1];
+		const to = t.steps[i];
+		const byClient = to === 'Approved' || to === 'Revision';
+		const actor = byClient ? clientUserByProject[t.projectId] : (t.assigneeId ?? 2);
+		const when = timestamp(t.id + i);
 
-		log.push([
-			nomorLog++,
-			pelaku,
-			'change task status',
-			'Task',
-			t.id,
-			t.projectId,
-			dari,
-			ke,
-			kapan
-		]);
+		log.push([logId++, actor, 'change task status', 'Task', t.id, t.projectId, from, to, when]);
 
-		if (olehKlien) {
-			keputusan.push([
-				nomorKeputusan++,
+		if (byClient) {
+			decisionRows.push([
+				decisionId++,
 				t.id,
 				t.projectId,
-				pelaku,
-				ke,
-				ke === 'Revision' ? alasanRevisi[t.id] : null,
-				kapan
+				actor,
+				to,
+				to === 'Revision' ? revisionReasons[t.id] : null,
+				when
 			]);
 		}
 	}
 }
 
-const komentar = [
-	[1, 2, 2, 'Please use real product photos for the catalog.', waktu(3)],
-	[2, 2, 3, 'Sure, I am preparing the photos.', waktu(4)],
-	[3, 7, 5, 'Please match the colors with the store logo.', waktu(6)],
-	[4, 9, 6, 'Can reservations be made for 10 people?', waktu(7)]
+const commentRows = [
+	[1, 2, 2, 'Please use real product photos for the catalog.', timestamp(3)],
+	[2, 2, 3, 'Sure, I am preparing the photos.', timestamp(4)],
+	[3, 7, 5, 'Please match the colors with the store logo.', timestamp(6)],
+	[4, 9, 6, 'Can reservations be made for 10 people?', timestamp(7)]
 ];
 
-const notifikasi = [
-	[1, 3, 'You have a new task: Integrate order form', false, waktu(5)],
-	[2, 5, 'Task ready for review: Design product catalog', false, waktu(6)],
-	[3, 4, 'Client requested a revision: Optimize performance', true, waktu(8)]
+const notificationRows = [
+	[1, 3, 'You have a new task: Integrate order form', false, timestamp(5)],
+	[2, 5, 'Task ready for review: Design product catalog', false, timestamp(6)],
+	[3, 4, 'Client requested a revision: Optimize performance', true, timestamp(8)]
 ];
 
-const hapus = [
+const deleteStatements = [
 	'session',
 	'notification',
 	'activity_log',
@@ -286,21 +269,21 @@ const hapus = [
 	'project',
 	'user',
 	'client'
-].map((tabel) => `DELETE FROM ${tabel};`);
+].map((table) => `DELETE FROM ${table};`);
 
 const sql = [
-	...hapus,
-	...insert('client', ['id', 'name'], klien),
-	...insert('user', ['id', 'name', 'email', 'password_hash', 'role', 'client_id'], barisPengguna),
+	...deleteStatements,
+	...insert('client', ['id', 'name'], clientRow),
+	...insert('user', ['id', 'name', 'email', 'password_hash', 'role', 'client_id'], userRows),
 	...insert(
 		'project',
 		['id', 'name', 'client_id', 'deadline', 'created_by'],
-		proyek.map((p) => [p.id, p.name, p.clientId, p.deadline, 2])
+		projectList.map((p) => [p.id, p.name, p.clientId, p.deadline, 2])
 	),
 	...insert(
 		'project_member',
 		['user_id', 'project_id', 'joined_at'],
-		anggota.map((a) => [...a, waktu(0)])
+		membership.map((a) => [...a, timestamp(0)])
 	),
 	...insert('milestone', ['id', 'project_id', 'title', 'due_date'], milestone),
 	...insert(
@@ -317,13 +300,13 @@ const sql = [
 			'due_date',
 			'version'
 		],
-		barisTugas
+		taskRows
 	),
-	...insert('comment', ['id', 'task_id', 'user_id', 'body', 'created_at'], komentar),
+	...insert('comment', ['id', 'task_id', 'user_id', 'body', 'created_at'], commentRows),
 	...insert(
 		'approval',
 		['id', 'task_id', 'project_id', 'client_user_id', 'decision', 'reason', 'created_at'],
-		keputusan
+		decisionRows
 	),
 	...insert(
 		'activity_log',
@@ -340,7 +323,7 @@ const sql = [
 		],
 		log
 	),
-	...insert('notification', ['id', 'user_id', 'message', 'is_read', 'created_at'], notifikasi)
+	...insert('notification', ['id', 'user_id', 'message', 'is_read', 'created_at'], notificationRows)
 ];
 
 mkdirSync('.wrangler', { recursive: true });

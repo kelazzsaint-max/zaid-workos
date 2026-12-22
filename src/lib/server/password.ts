@@ -1,21 +1,21 @@
-const ITERASI = 100_000;
-const PANJANG_HASH = 32;
+const ITERATIONS = 100_000;
+const HASH_LENGTH = 32;
 
-function keBase64(bytes: Uint8Array): string {
+function toBase64(bytes: Uint8Array): string {
 	return btoa(String.fromCharCode(...bytes));
 }
 
-function dariBase64(teks: string): Uint8Array<ArrayBuffer> {
-	return Uint8Array.from(atob(teks), (c) => c.charCodeAt(0));
+function fromBase64(text: string): Uint8Array<ArrayBuffer> {
+	return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
 // Mengacak password bersama salt dengan PBKDF2-SHA256 dan mengembalikan byte hasilnya.
-async function turunkan(
+async function deriveHash(
 	password: string,
 	salt: Uint8Array<ArrayBuffer>,
-	iterasi: number
+	iterations: number
 ): Promise<Uint8Array<ArrayBuffer>> {
-	const kunci = await crypto.subtle.importKey(
+	const key = await crypto.subtle.importKey(
 		'raw',
 		new TextEncoder().encode(password),
 		'PBKDF2',
@@ -23,9 +23,9 @@ async function turunkan(
 		['deriveBits']
 	);
 	const bits = await crypto.subtle.deriveBits(
-		{ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iterasi },
-		kunci,
-		PANJANG_HASH * 8
+		{ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iterations },
+		key,
+		HASH_LENGTH * 8
 	);
 	return new Uint8Array(bits);
 }
@@ -33,27 +33,27 @@ async function turunkan(
 // Membuat hash untuk disimpan dengan format pbkdf2-sha256$iterasi$salt$hash; password asli tidak ikut tersimpan.
 export async function hashPassword(password: string): Promise<string> {
 	const salt = crypto.getRandomValues(new Uint8Array(16));
-	const hash = await turunkan(password, salt, ITERASI);
-	return `pbkdf2-sha256$${ITERASI}$${keBase64(salt)}$${keBase64(hash)}`;
+	const hash = await deriveHash(password, salt, ITERATIONS);
+	return `pbkdf2-sha256$${ITERATIONS}$${toBase64(salt)}$${toBase64(hash)}`;
 }
 
 // Memeriksa password terhadap hash tersimpan; perbandingannya tidak berhenti di selisih pertama supaya waktunya tidak membocorkan apa pun.
-export async function verifyPassword(password: string, tersimpan: string): Promise<boolean> {
-	const bagian = tersimpan.split('$');
-	if (bagian.length !== 4 || bagian[0] !== 'pbkdf2-sha256') return false;
+export async function verifyPassword(password: string, saved: string): Promise<boolean> {
+	const parts = saved.split('$');
+	if (parts.length !== 4 || parts[0] !== 'pbkdf2-sha256') return false;
 
-	const iterasi = Number(bagian[1]);
-	if (!Number.isInteger(iterasi) || iterasi < 1 || iterasi > ITERASI) return false;
+	const iterations = Number(parts[1]);
+	if (!Number.isInteger(iterations) || iterations < 1 || iterations > ITERATIONS) return false;
 
-	const salt = dariBase64(bagian[2]);
-	const hashTersimpan = dariBase64(bagian[3]);
-	const hashBaru = await turunkan(password, salt, iterasi);
+	const salt = fromBase64(parts[2]);
+	const storedHash = fromBase64(parts[3]);
+	const newHash = await deriveHash(password, salt, iterations);
 
-	if (hashBaru.length !== hashTersimpan.length) return false;
+	if (newHash.length !== storedHash.length) return false;
 
-	let selisih = 0;
-	for (let i = 0; i < hashBaru.length; i++) {
-		selisih |= hashBaru[i] ^ hashTersimpan[i];
+	let diff = 0;
+	for (let i = 0; i < newHash.length; i++) {
+		diff |= newHash[i] ^ storedHash[i];
 	}
-	return selisih === 0;
+	return diff === 0;
 }

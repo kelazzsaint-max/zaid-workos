@@ -31,8 +31,8 @@ export async function decide(
 		return { status: 422, body: { message: 'Only tasks in review can be decided' } };
 	}
 
-	const alasan = reason?.trim() ?? '';
-	if (decision === 'Revision' && alasan === '') {
+	const reasonText = reason?.trim() ?? '';
+	if (decision === 'Revision' && reasonText === '') {
 		return { status: 422, body: { message: 'A revision reason is required' } };
 	}
 
@@ -40,10 +40,10 @@ export async function decide(
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const sekarang = new Date().toISOString();
-	const aksi = decision === 'Approved' ? 'approve task' : 'request task revision';
+	const now = new Date().toISOString();
+	const action = decision === 'Approved' ? 'approve task' : 'request task revision';
 
-	const perintah = [
+	const statements = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
@@ -51,7 +51,7 @@ export async function decide(
 				SELECT ?, ?, 'Task', ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 			)
-			.bind(user.id, aksi, t.id, t.projectId, t.status, decision, sekarang, t.id, version),
+			.bind(user.id, action, t.id, t.projectId, t.status, decision, now, t.id, version),
 		d1
 			.prepare(
 				`INSERT INTO approval
@@ -64,8 +64,8 @@ export async function decide(
 				t.projectId,
 				user.id,
 				decision,
-				decision === 'Revision' ? alasan : null,
-				sekarang,
+				decision === 'Revision' ? reasonText : null,
+				now,
 				t.id,
 				version
 			)
@@ -76,18 +76,18 @@ export async function decide(
 			decision === 'Approved'
 				? `Task approved by client: ${t.title}`
 				: `Client requested a revision: ${t.title}`;
-		perintah.push(
+		statements.push(
 			d1
 				.prepare(
 					`INSERT INTO notification (user_id, message, is_read, created_at)
 					SELECT ?, ?, 0, ?
 					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(t.assigneeId, message, sekarang, t.id, version)
+				.bind(t.assigneeId, message, now, t.id, version)
 		);
 	}
 
-	perintah.push(
+	statements.push(
 		d1
 			.prepare(
 				`UPDATE task SET status = ?, version = version + 1
@@ -97,11 +97,11 @@ export async function decide(
 			.bind(decision, t.id, version)
 	);
 
-	const hasil = await d1.batch(perintah);
-	if (hasil[hasil.length - 1].results.length === 0) {
+	const result = await d1.batch(statements);
+	if (result[result.length - 1].results.length === 0) {
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const [baru] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
-	return { status: 200, body: baru };
+	const [next] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
+	return { status: 200, body: next };
 }

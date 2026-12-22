@@ -9,12 +9,12 @@ export async function GET({ params, locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hasil = await listMilestones(getDb(env.DB), locals.user, Number(params.id));
-	if (hasil === null) {
+	const result = await listMilestones(getDb(env.DB), locals.user, Number(params.id));
+	if (result === null) {
 		return json({ message: 'Project not found' }, { status: 404 });
 	}
 
-	return json(hasil);
+	return json(result);
 }
 
 // POST /api/projects/:id/milestones: membuat milestone baru.
@@ -24,7 +24,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { title?: unknown; dueDate?: unknown };
-	const hasil = await createMilestone(env.DB, locals.user, Number(params.id), body);
+	const result = await createMilestone(env.DB, locals.user, Number(params.id), body);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

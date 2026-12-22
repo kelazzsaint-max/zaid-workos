@@ -9,10 +9,10 @@ export async function GET({ params, locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hasil = await decisionHistory(getDb(env.DB), locals.user, Number(params.id));
-	if (hasil === null) {
+	const result = await decisionHistory(getDb(env.DB), locals.user, Number(params.id));
+	if (result === null) {
 		return json({ message: 'Task not found' }, { status: 404 });
 	}
 
-	return json(hasil);
+	return json(result);
 }

@@ -9,6 +9,6 @@ export async function GET({ locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hariIni = new Date().toISOString().slice(0, 10);
-	return json(await dashboard(getDb(env.DB), locals.user, hariIni));
+	const today = new Date().toISOString().slice(0, 10);
+	return json(await dashboard(getDb(env.DB), locals.user, today));
 }

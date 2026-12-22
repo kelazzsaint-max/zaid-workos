@@ -7,14 +7,14 @@ type Db = ReturnType<typeof getDb>;
 
 // Hash tiruan, supaya email yang tidak terdaftar tetap melewati proses hash yang sama
 // dan waktu responsnya tidak membocorkan email mana yang ada.
-const HASH_TIRUAN = 'pbkdf2-sha256$100000$' + 'A'.repeat(22) + '==$' + 'A'.repeat(43) + '=';
+const DUMMY_HASH = 'pbkdf2-sha256$100000$' + 'A'.repeat(22) + '==$' + 'A'.repeat(43) + '=';
 
 // Login: mencocokkan email dan password, lalu mengembalikan data pengguna tanpa password, atau null kalau salah.
 export async function signIn(db: Db, email: string, password: string) {
-	const [baris] = await db.select().from(user).where(eq(user.email, email)).limit(1);
+	const [row] = await db.select().from(user).where(eq(user.email, email)).limit(1);
 
-	const cocok = await verifyPassword(password, baris?.passwordHash ?? HASH_TIRUAN);
-	if (!baris || !cocok) return null;
+	const matches = await verifyPassword(password, row?.passwordHash ?? DUMMY_HASH);
+	if (!row || !matches) return null;
 
-	return { id: baris.id, name: baris.name, role: baris.role, clientId: baris.clientId };
+	return { id: row.id, name: row.name, role: row.role, clientId: row.clientId };
 }

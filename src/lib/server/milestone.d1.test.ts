@@ -9,7 +9,7 @@ import { createMilestone, listMilestones } from './milestone.ts';
 const db = getDb(env.DB);
 
 const pm = { id: 2, role: 'PM', clientId: null };
-const pmLuar = { id: 7, role: 'PM', clientId: null };
+const outsidePm = { id: 7, role: 'PM', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
@@ -52,15 +52,15 @@ beforeEach(async () => {
 
 describe('milestone (database)', () => {
 	it('PM anggota membuat milestone: tersimpan dan log tercatat', async () => {
-		const hasil = await createMilestone(env.DB, pm, 1, {
+		const result = await createMilestone(env.DB, pm, 1, {
 			title: 'Beta Release',
 			dueDate: '2027-01-15'
 		});
-		const id = (hasil.body as { id: number }).id;
+		const id = (result.body as { id: number }).id;
 		const [m] = await db.select().from(milestone).where(eq(milestone.id, id));
 		const log = await projectLog(db, 1);
 
-		expect(hasil.status).toBe(201);
+		expect(result.status).toBe(201);
 		expect(m.title).toBe('Beta Release');
 		expect(m.dueDate).toBe('2027-01-15');
 		expect(log.length).toBe(1);
@@ -69,14 +69,14 @@ describe('milestone (database)', () => {
 	});
 
 	it('Developer anggota tidak boleh membuat milestone (403)', async () => {
-		const hasil = await createMilestone(env.DB, dev, 1, { title: 'X' });
+		const result = await createMilestone(env.DB, dev, 1, { title: 'X' });
 
-		expect(hasil.status).toBe(403);
+		expect(result.status).toBe(403);
 		expect((await db.select().from(milestone)).length).toBe(1);
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await createMilestone(env.DB, pmLuar, 1, { title: 'X' })).status).toBe(404);
+		expect((await createMilestone(env.DB, outsidePm, 1, { title: 'X' })).status).toBe(404);
 	});
 
 	it('title kosong ditolak 400', async () => {
@@ -90,11 +90,11 @@ describe('milestone (database)', () => {
 	});
 
 	it('daftar milestone memuat progres: jumlah task dan jumlah Approved', async () => {
-		const hasil = await listMilestones(db, client1, 1);
+		const result = await listMilestones(db, client1, 1);
 
-		expect(hasil?.length).toBe(1);
-		expect(hasil?.[0].taskCount).toBe(3);
-		expect(hasil?.[0].approvedCount).toBe(1);
+		expect(result?.length).toBe(1);
+		expect(result?.[0].taskCount).toBe(3);
+		expect(result?.[0].approvedCount).toBe(1);
 	});
 
 	it('Client dari klien lain tidak bisa melihat daftar milestone (null)', async () => {

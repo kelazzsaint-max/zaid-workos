@@ -23,7 +23,7 @@ export async function POST({ request, locals }) {
 		clientId?: unknown;
 		deadline?: unknown;
 	};
-	const hasil = await createProject(env.DB, locals.user, body);
+	const result = await createProject(env.DB, locals.user, body);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

@@ -61,7 +61,7 @@ beforeEach(async () => {
 
 describe('ubah task (database)', () => {
 	it('PM mengganti assignee dan deadline: tersimpan, versi naik, log dan notifikasi tercatat', async () => {
-		const hasil = await updateTask(env.DB, pm, 1, {
+		const result = await updateTask(env.DB, pm, 1, {
 			version: 1,
 			assigneeId: 6,
 			dueDate: '2026-12-25'
@@ -70,7 +70,7 @@ describe('ubah task (database)', () => {
 		const log = await projectLog(db, 1);
 		const notif = await db.select().from(notification).where(eq(notification.userId, 6));
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect(t.assigneeId).toBe(6);
 		expect(t.dueDate).toBe('2026-12-25');
 		expect(t.version).toBe(2);
@@ -81,16 +81,16 @@ describe('ubah task (database)', () => {
 	});
 
 	it('mengubah prioritas saja tidak membuat notifikasi', async () => {
-		const hasil = await updateTask(env.DB, pm, 1, { version: 1, priority: 'High' });
+		const result = await updateTask(env.DB, pm, 1, { version: 1, priority: 'High' });
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('Developer tidak boleh mengubah task (403)', async () => {
-		const hasil = await updateTask(env.DB, dev, 1, { version: 1, priority: 'High' });
+		const result = await updateTask(env.DB, dev, 1, { version: 1, priority: 'High' });
 
-		expect(hasil.status).toBe(403);
+		expect(result.status).toBe(403);
 		expect((await fetchTask(1)).priority).toBe('Medium');
 	});
 
@@ -101,20 +101,20 @@ describe('ubah task (database)', () => {
 	});
 
 	it('version usang ditolak 409 dan data tidak berubah', async () => {
-		const hasil = await updateTask(env.DB, pm, 1, { version: 9, priority: 'High' });
+		const result = await updateTask(env.DB, pm, 1, { version: 9, priority: 'High' });
 
-		expect(hasil.status).toBe(409);
+		expect(result.status).toBe(409);
 		expect((await fetchTask(1)).priority).toBe('Medium');
 		expect((await projectLog(db, 1)).length).toBe(0);
 	});
 
 	it('dua perubahan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
-		const hasil = await Promise.all([
+		const result = await Promise.all([
 			updateTask(env.DB, pm, 1, { version: 1, priority: 'High' }),
 			updateTask(env.DB, pm, 1, { version: 1, priority: 'Low' })
 		]);
 
-		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
+		expect(result.filter((h) => h.status === 200).length).toBe(1);
 		expect((await fetchTask(1)).version).toBe(2);
 		expect((await projectLog(db, 1)).length).toBe(1);
 	});

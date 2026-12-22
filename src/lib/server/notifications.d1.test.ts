@@ -24,22 +24,22 @@ beforeEach(async () => {
 
 describe('notifikasi (database)', () => {
 	it('hanya memuat notifikasi milik sendiri, terbaru di atas', async () => {
-		const hasil = await listNotifications(db, 3);
+		const result = await listNotifications(db, 3);
 
-		expect(hasil.map((n) => n.message)).toEqual(['Second', 'First']);
+		expect(result.map((n) => n.message)).toEqual(['Second', 'First']);
 	});
 
 	it('notifikasi baru belum dibaca', async () => {
-		const hasil = await listNotifications(db, 3);
+		const result = await listNotifications(db, 3);
 
-		expect(hasil.every((n) => n.isRead === false)).toBe(true);
+		expect(result.every((n) => n.isRead === false)).toBe(true);
 	});
 
 	it('menandai notifikasi sendiri sebagai dibaca', async () => {
-		const hasil = await markAsRead(db, 3, 1);
+		const result = await markAsRead(db, 3, 1);
 		const [n] = await db.select().from(notification).where(eq(notification.id, 1));
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect(n.isRead).toBe(true);
 	});
 
@@ -50,10 +50,10 @@ describe('notifikasi (database)', () => {
 	});
 
 	it('notifikasi milik orang lain mendapat 404 dan tidak berubah', async () => {
-		const hasil = await markAsRead(db, 3, 3);
+		const result = await markAsRead(db, 3, 3);
 		const [n] = await db.select().from(notification).where(eq(notification.id, 3));
 
-		expect(hasil.status).toBe(404);
+		expect(result.status).toBe(404);
 		expect(n.isRead).toBe(false);
 	});
 

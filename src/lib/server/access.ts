@@ -13,11 +13,11 @@ export async function hasAccess(db: Db, user: AppUser, projectId: number): Promi
 	if (user.role === 'Admin') return true;
 	if (user.role === 'Client') return user.clientId === p.clientId;
 
-	const [anggota] = await db
+	const [membership] = await db
 		.select()
 		.from(projectMember)
 		.where(and(eq(projectMember.userId, user.id), eq(projectMember.projectId, projectId)))
 		.limit(1);
 
-	return anggota !== undefined;
+	return membership !== undefined;
 }

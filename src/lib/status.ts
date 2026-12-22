@@ -8,8 +8,8 @@ const TRANSITIONS: Record<string, string[]> = {
 };
 
 // Menjawab true kalau perpindahan status dari satu status ke status lain ada di peta alur.
-export function canTransition(dari: string, ke: string): boolean {
-	return TRANSITIONS[dari]?.includes(ke) ?? false;
+export function canTransition(from: string, to: string): boolean {
+	return TRANSITIONS[from]?.includes(to) ?? false;
 }
 
 // Aturan role: perpindahan status tertentu hanya boleh dilakukan role tertentu.
@@ -22,6 +22,6 @@ const ROLE_RULES: Record<string, string[]> = {
 };
 
 // Menjawab true kalau role ini boleh melakukan perpindahan status tersebut.
-export function canRoleTransition(role: string, dari: string, ke: string): boolean {
-	return ROLE_RULES[dari + '->' + ke]?.includes(role) ?? false;
+export function canRoleTransition(role: string, from: string, to: string): boolean {
+	return ROLE_RULES[from + '->' + to]?.includes(role) ?? false;
 }

@@ -38,9 +38,9 @@ export async function changeStatus(
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const sekarang = new Date().toISOString();
+	const now = new Date().toISOString();
 
-	const perintah = [
+	const statements = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
@@ -48,12 +48,12 @@ export async function changeStatus(
 				SELECT ?, 'change task status', 'Task', ?, ?, ?, ?, ?
 				WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 			)
-			.bind(user.id, t.id, t.projectId, t.status, toStatus, sekarang, t.id, version)
+			.bind(user.id, t.id, t.projectId, t.status, toStatus, now, t.id, version)
 	];
 
 	if (toStatus === 'In Review') {
 		const [p] = await db.select().from(project).where(eq(project.id, t.projectId)).limit(1);
-		perintah.push(
+		statements.push(
 			d1
 				.prepare(
 					`INSERT INTO notification (user_id, message, is_read, created_at)
@@ -62,11 +62,11 @@ export async function changeStatus(
 					WHERE u.role = 'Client' AND u.client_id = ?
 					AND EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(`Task ready for review: ${t.title}`, sekarang, p.clientId, t.id, version)
+				.bind(`Task ready for review: ${t.title}`, now, p.clientId, t.id, version)
 		);
 	}
 
-	perintah.push(
+	statements.push(
 		d1
 			.prepare(
 				`UPDATE task SET status = ?, version = version + 1
@@ -76,11 +76,11 @@ export async function changeStatus(
 			.bind(toStatus, t.id, version)
 	);
 
-	const hasil = await d1.batch(perintah);
-	if (hasil[hasil.length - 1].results.length === 0) {
+	const result = await d1.batch(statements);
+	if (result[result.length - 1].results.length === 0) {
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const [baru] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
-	return { status: 200, body: baru };
+	const [next] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
+	return { status: 200, body: next };
 }

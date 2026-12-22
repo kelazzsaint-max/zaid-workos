@@ -8,7 +8,7 @@ import { listComments, writeComment } from './comments.ts';
 const db = getDb(env.DB);
 
 const dev = { id: 3, role: 'Developer', clientId: null };
-const devLuar = { id: 6, role: 'Developer', clientId: null };
+const outsideDev = { id: 6, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
@@ -43,13 +43,13 @@ beforeEach(async () => {
 
 describe('komentar task (database)', () => {
 	it('Client pemilik menulis komentar: tersimpan dengan penulis dan waktu', async () => {
-		const hasil = await writeComment(db, client1, 1, '  Please fix the colors  ');
-		const [tersimpan] = await db.select().from(comment).where(eq(comment.taskId, 1));
+		const result = await writeComment(db, client1, 1, '  Please fix the colors  ');
+		const [saved] = await db.select().from(comment).where(eq(comment.taskId, 1));
 
-		expect(hasil.status).toBe(201);
-		expect(tersimpan.userId).toBe(4);
-		expect(tersimpan.body).toBe('Please fix the colors');
-		expect(typeof tersimpan.createdAt).toBe('string');
+		expect(result.status).toBe(201);
+		expect(saved.userId).toBe(4);
+		expect(saved.body).toBe('Please fix the colors');
+		expect(typeof saved.createdAt).toBe('string');
 	});
 
 	it('Developer anggota proyek boleh menulis komentar', async () => {
@@ -57,9 +57,9 @@ describe('komentar task (database)', () => {
 	});
 
 	it('Developer yang bukan anggota proyek mendapat 404 saat menulis', async () => {
-		const hasil = await writeComment(db, devLuar, 1, 'Peeking');
+		const result = await writeComment(db, outsideDev, 1, 'Peeking');
 
-		expect(hasil.status).toBe(404);
+		expect(result.status).toBe(404);
 		expect((await db.select().from(comment)).length).toBe(0);
 	});
 
@@ -70,9 +70,9 @@ describe('komentar task (database)', () => {
 	});
 
 	it('komentar kosong ditolak 400 dan tidak tersimpan', async () => {
-		const hasil = await writeComment(db, dev, 1, '   ');
+		const result = await writeComment(db, dev, 1, '   ');
 
-		expect(hasil.status).toBe(400);
+		expect(result.status).toBe(400);
 		expect((await db.select().from(comment)).length).toBe(0);
 	});
 
@@ -83,10 +83,10 @@ describe('komentar task (database)', () => {
 	it('daftar komentar berurutan dan memuat nama penulis', async () => {
 		await writeComment(db, dev, 1, 'First');
 		await writeComment(db, client1, 1, 'Second');
-		const hasil = await listComments(db, client1, 1);
+		const result = await listComments(db, client1, 1);
 
-		expect(hasil?.map((k) => k.body)).toEqual(['First', 'Second']);
-		expect(hasil?.map((k) => k.author)).toEqual(['Dev', 'C1']);
+		expect(result?.map((k) => k.body)).toEqual(['First', 'Second']);
+		expect(result?.map((k) => k.author)).toEqual(['Dev', 'C1']);
 	});
 
 	it('task yang tidak ada: baca null, tulis 404', async () => {

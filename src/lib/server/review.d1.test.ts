@@ -65,34 +65,34 @@ beforeEach(async () => {
 
 describe('review klien (database)', () => {
 	it('Client pemilik bisa approve: status, versi, keputusan, dan log tercatat', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Approved', 1, null);
+		const result = await decide(env.DB, client1, 2, 'Approved', 1, null);
 		const t = await fetchTask(2);
-		const riwayat = await decisionsOf(2);
+		const history = await decisionsOf(2);
 		const log = await projectLog(db, 1);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect(t.status).toBe('Approved');
 		expect(t.version).toBe(2);
-		expect(riwayat.length).toBe(1);
-		expect(riwayat[0].decision).toBe('Approved');
-		expect(riwayat[0].clientUserId).toBe(4);
+		expect(history.length).toBe(1);
+		expect(history[0].decision).toBe('Approved');
+		expect(history[0].clientUserId).toBe(4);
 		expect(log.length).toBe(1);
 		expect(log[0].after).toBe('Approved');
 	});
 
 	it('minta revisi dengan alasan: alasan tersimpan di riwayat', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Logo color does not match');
-		const riwayat = await decisionsOf(2);
+		const result = await decide(env.DB, client1, 2, 'Revision', 1, 'Logo color does not match');
+		const history = await decisionsOf(2);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await fetchTask(2)).status).toBe('Revision');
-		expect(riwayat[0].reason).toBe('Logo color does not match');
+		expect(history[0].reason).toBe('Logo color does not match');
 	});
 
 	it('minta revisi tanpa alasan ditolak 422 dan tidak mengubah apa pun', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, '   ');
+		const result = await decide(env.DB, client1, 2, 'Revision', 1, '   ');
 
-		expect(hasil.status).toBe(422);
+		expect(result.status).toBe(422);
 		expect((await fetchTask(2)).status).toBe('In Review');
 		expect((await decisionsOf(2)).length).toBe(0);
 	});
@@ -110,19 +110,19 @@ describe('review klien (database)', () => {
 	});
 
 	it('version usang ditolak 409 dan tidak menambah keputusan', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Approved', 99, null);
+		const result = await decide(env.DB, client1, 2, 'Approved', 99, null);
 
-		expect(hasil.status).toBe(409);
+		expect(result.status).toBe(409);
 		expect((await decisionsOf(2)).length).toBe(0);
 	});
 
 	it('dua keputusan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
-		const hasil = await Promise.all([
+		const result = await Promise.all([
 			decide(env.DB, client1, 2, 'Approved', 1, null),
 			decide(env.DB, client1, 2, 'Revision', 1, 'Needs improvement')
 		]);
 
-		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
+		expect(result.filter((h) => h.status === 200).length).toBe(1);
 		expect((await decisionsOf(2)).length).toBe(1);
 		expect((await projectLog(db, 1)).length).toBe(1);
 	});

@@ -13,7 +13,7 @@ export async function PATCH({ params, request, locals }) {
 		version?: unknown;
 	};
 
-	const hasil = await changeStatus(
+	const result = await changeStatus(
 		env.DB,
 		locals.user,
 		Number(params.id),
@@ -21,5 +21,5 @@ export async function PATCH({ params, request, locals }) {
 		body.version
 	);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

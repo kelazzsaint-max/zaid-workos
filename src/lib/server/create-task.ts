@@ -33,17 +33,17 @@ export async function createTask(
 		return { status: 403, body: { message: 'Only Admin or PM can create tasks' } };
 	}
 
-	const judul = typeof input.title === 'string' ? input.title.trim() : '';
-	if (judul === '') return { status: 400, body: { message: 'title is required' } };
+	const title = typeof input.title === 'string' ? input.title.trim() : '';
+	if (title === '') return { status: 400, body: { message: 'title is required' } };
 
-	const deskripsi = typeof input.description === 'string' ? input.description : null;
+	const description = typeof input.description === 'string' ? input.description : null;
 
-	let prioritas: Priority = 'Medium';
+	let priority: Priority = 'Medium';
 	if (input.priority !== undefined) {
 		if (!PRIORITIES.includes(input.priority as Priority)) {
 			return { status: 400, body: { message: 'priority must be one of the allowed values' } };
 		}
-		prioritas = input.priority as Priority;
+		priority = input.priority as Priority;
 	}
 
 	let dueDate: string | null = null;
@@ -59,7 +59,7 @@ export async function createTask(
 		if (typeof input.assigneeId !== 'number') {
 			return { status: 400, body: { message: 'assigneeId must be a number' } };
 		}
-		const [calon] = await db
+		const [candidate] = await db
 			.select({ id: tabelUser.id, role: tabelUser.role })
 			.from(projectMember)
 			.innerJoin(tabelUser, eq(projectMember.userId, tabelUser.id))
@@ -67,13 +67,13 @@ export async function createTask(
 				and(eq(projectMember.projectId, projectId), eq(projectMember.userId, input.assigneeId))
 			)
 			.limit(1);
-		if (!calon || calon.role !== 'Developer') {
+		if (!candidate || candidate.role !== 'Developer') {
 			return {
 				status: 422,
 				body: { message: 'Assignee must be a Developer who is a member of the project' }
 			};
 		}
-		assigneeId = calon.id;
+		assigneeId = candidate.id;
 	}
 
 	let milestoneId: number | null = null;
@@ -90,45 +90,45 @@ export async function createTask(
 		milestoneId = m.id;
 	}
 
-	const [baru] = await db
+	const [next] = await db
 		.insert(task)
 		.values({
 			projectId,
 			milestoneId,
-			title: judul,
-			description: deskripsi,
-			priority: prioritas,
+			title: title,
+			description: description,
+			priority: priority,
 			assigneeId,
 			dueDate
 		})
 		.returning();
-	const sekarang = new Date().toISOString();
+	const now = new Date().toISOString();
 
-	const perintah = [
+	const statements = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
 				VALUES (?, 'create task', 'Task', ?, ?, NULL, ?, ?)`
 			)
-			.bind(user.id, baru.id, projectId, judul, sekarang)
+			.bind(user.id, next.id, projectId, title, now)
 	];
 	if (assigneeId !== null) {
-		perintah.push(
+		statements.push(
 			d1
 				.prepare(
 					'INSERT INTO notification (user_id, message, is_read, created_at) VALUES (?, ?, 0, ?)'
 				)
-				.bind(assigneeId, `You have a new task: ${judul}`, sekarang)
+				.bind(assigneeId, `You have a new task: ${title}`, now)
 		);
 	}
 
 	try {
-		await d1.batch(perintah);
+		await d1.batch(statements);
 	} catch {
-		await db.delete(task).where(eq(task.id, baru.id));
+		await db.delete(task).where(eq(task.id, next.id));
 		return { status: 500, body: { message: 'Failed to create task' } };
 	}
 
-	return { status: 201, body: baru };
+	return { status: 201, body: next };
 }

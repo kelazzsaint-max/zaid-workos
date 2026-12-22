@@ -62,9 +62,9 @@ beforeEach(async () => {
 
 describe('notifikasi otomatis saat review (database)', () => {
 	it('task masuk In Review: semua Client milik klien proyek diberi tahu, klien lain tidak', async () => {
-		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 1);
+		const result = await changeStatus(env.DB, dev, 1, 'In Review', 1);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await notificationsFor(4)).map((n) => n.message)).toEqual([
 			'Task ready for review: Task 1'
 		]);
@@ -73,41 +73,41 @@ describe('notifikasi otomatis saat review (database)', () => {
 	});
 
 	it('perpindahan lain (bukan ke In Review) tidak mengirim notifikasi', async () => {
-		const hasil = await changeStatus(env.DB, dev, 4, 'In Progress', 1);
+		const result = await changeStatus(env.DB, dev, 4, 'In Progress', 1);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('klien approve: assignee diberi tahu', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Approved', 1, null);
+		const result = await decide(env.DB, client1, 2, 'Approved', 1, null);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
 			'Task approved by client: Task 2'
 		]);
 	});
 
 	it('klien minta revisi: assignee diberi tahu', async () => {
-		const hasil = await decide(env.DB, client1, 2, 'Revision', 1, 'Fix the colors');
+		const result = await decide(env.DB, client1, 2, 'Revision', 1, 'Fix the colors');
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await notificationsFor(3)).map((n) => n.message)).toEqual([
 			'Client requested a revision: Task 2'
 		]);
 	});
 
 	it('task tanpa assignee: keputusan tetap berhasil tanpa notifikasi', async () => {
-		const hasil = await decide(env.DB, client1, 3, 'Approved', 1, null);
+		const result = await decide(env.DB, client1, 3, 'Approved', 1, null);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('permintaan yang ditolak karena version usang tidak mengirim notifikasi', async () => {
-		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 9);
+		const result = await changeStatus(env.DB, dev, 1, 'In Review', 9);
 
-		expect(hasil.status).toBe(409);
+		expect(result.status).toBe(409);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 });

@@ -29,22 +29,22 @@ export async function listComments(db: Db, user: AppUser, taskId: number) {
 }
 
 // Menulis komentar di task; isi wajib diisi dan maksimal 2000 karakter.
-export async function writeComment(db: Db, user: AppUser, taskId: number, isi: unknown) {
+export async function writeComment(db: Db, user: AppUser, taskId: number, content: unknown) {
 	const t = await getTask(db, user, taskId);
 	if (!t) return { status: 404, body: { message: 'Task not found' } };
 
-	const teks = typeof isi === 'string' ? isi.trim() : '';
-	if (teks === '') {
+	const text = typeof content === 'string' ? content.trim() : '';
+	if (text === '') {
 		return { status: 400, body: { message: 'body is required' } };
 	}
-	if (teks.length > MAX_LENGTH) {
+	if (text.length > MAX_LENGTH) {
 		return { status: 400, body: { message: `body must be at most ${MAX_LENGTH} characters` } };
 	}
 
-	const [baru] = await db
+	const [next] = await db
 		.insert(comment)
-		.values({ taskId, userId: user.id, body: teks, createdAt: new Date().toISOString() })
+		.values({ taskId, userId: user.id, body: text, createdAt: new Date().toISOString() })
 		.returning();
 
-	return { status: 201, body: baru };
+	return { status: 201, body: next };
 }

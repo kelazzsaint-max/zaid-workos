@@ -8,8 +8,8 @@ type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
 // Memeriksa teks tanggal berformat YYYY-MM-DD yang benar-benar ada di kalender.
-export function isValidDate(teks: string): boolean {
-	return /^\d{4}-\d{2}-\d{2}$/.test(teks) && !Number.isNaN(Date.parse(teks));
+export function isValidDate(text: string): boolean {
+	return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
 }
 
 // Daftar proyek yang boleh dilihat pengguna.
@@ -38,9 +38,9 @@ export async function createProject(
 		return { status: 403, body: { message: 'Only Admin or PM can create projects' } };
 	}
 
-	const nama = typeof input.name === 'string' ? input.name.trim() : '';
+	const name = typeof input.name === 'string' ? input.name.trim() : '';
 	const deadline = typeof input.deadline === 'string' ? input.deadline : '';
-	if (nama === '' || typeof input.clientId !== 'number' || !isValidDate(deadline)) {
+	if (name === '' || typeof input.clientId !== 'number' || !isValidDate(deadline)) {
 		return {
 			status: 400,
 			body: { message: 'name, clientId, and deadline (YYYY-MM-DD) are required' }
@@ -48,40 +48,40 @@ export async function createProject(
 	}
 
 	const db = getDb(d1);
-	const [klien] = await db.select().from(client).where(eq(client.id, input.clientId)).limit(1);
-	if (!klien) return { status: 422, body: { message: 'Client not found' } };
+	const [clientRow] = await db.select().from(client).where(eq(client.id, input.clientId)).limit(1);
+	if (!clientRow) return { status: 422, body: { message: 'Client not found' } };
 
-	const [baru] = await db
+	const [next] = await db
 		.insert(project)
-		.values({ name: nama, clientId: klien.id, deadline, createdBy: user.id })
+		.values({ name: name, clientId: clientRow.id, deadline, createdBy: user.id })
 		.returning();
-	const sekarang = new Date().toISOString();
+	const now = new Date().toISOString();
 
-	const perintah = [
+	const statements = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
 					(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
 				VALUES (?, 'create project', 'Project', ?, ?, NULL, ?, ?)`
 			)
-			.bind(user.id, baru.id, baru.id, nama, sekarang)
+			.bind(user.id, next.id, next.id, name, now)
 	];
 	if (user.role === 'PM') {
-		perintah.unshift(
+		statements.unshift(
 			d1
 				.prepare('INSERT INTO project_member (user_id, project_id, joined_at) VALUES (?, ?, ?)')
-				.bind(user.id, baru.id, sekarang)
+				.bind(user.id, next.id, now)
 		);
 	}
 
 	try {
-		await d1.batch(perintah);
+		await d1.batch(statements);
 	} catch {
-		await db.delete(project).where(eq(project.id, baru.id));
+		await db.delete(project).where(eq(project.id, next.id));
 		return { status: 500, body: { message: 'Failed to create project' } };
 	}
 
-	return { status: 201, body: baru };
+	return { status: 201, body: next };
 }
 
 // Menambah anggota proyek (hanya PM atau Developer); pasangan yang sama tidak bisa dimasukkan dua kali.
@@ -108,26 +108,26 @@ export async function addMember(
 		return { status: 422, body: { message: 'Only a PM or Developer can be a member' } };
 	}
 
-	const [ada] = await db
+	const [existing] = await db
 		.select()
 		.from(projectMember)
 		.where(and(eq(projectMember.userId, target.id), eq(projectMember.projectId, projectId)))
 		.limit(1);
-	if (ada) return { status: 409, body: { message: 'Already a project member' } };
+	if (existing) return { status: 409, body: { message: 'Already a project member' } };
 
-	const sekarang = new Date().toISOString();
+	const now = new Date().toISOString();
 	try {
 		await d1.batch([
 			d1
 				.prepare('INSERT INTO project_member (user_id, project_id, joined_at) VALUES (?, ?, ?)')
-				.bind(target.id, projectId, sekarang),
+				.bind(target.id, projectId, now),
 			d1
 				.prepare(
 					`INSERT INTO activity_log
 						(actor_id, action, entity_type, entity_id, project_id, "before", "after", created_at)
 					VALUES (?, 'add member', 'Project', ?, ?, NULL, ?, ?)`
 				)
-				.bind(user.id, projectId, projectId, `${target.name} (${target.role})`, sekarang)
+				.bind(user.id, projectId, projectId, `${target.name} (${target.role})`, now)
 		]);
 	} catch {
 		return { status: 409, body: { message: 'Already a project member' } };

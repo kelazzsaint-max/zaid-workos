@@ -12,15 +12,15 @@ export async function POST({ params, request, locals }) {
 		version?: unknown;
 		reason?: unknown;
 	};
-	const alasan = typeof body.reason === 'string' ? body.reason : null;
-	const hasil = await decide(
+	const reasonText = typeof body.reason === 'string' ? body.reason : null;
+	const result = await decide(
 		env.DB,
 		locals.user,
 		Number(params.id),
 		'Revision',
 		body.version,
-		alasan
+		reasonText
 	);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

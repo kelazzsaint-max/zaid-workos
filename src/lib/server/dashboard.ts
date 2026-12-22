@@ -33,7 +33,7 @@ type DashboardResult = {
 const ACTIVE_STATUSES: string[] = ['In Progress', 'In Review', 'Revision'];
 
 // Ringkasan dashboard: progres proyek, task terlambat, dan pekerjaan aktif dari proyek yang boleh dilihat pengguna.
-export async function dashboard(db: Db, user: AppUser, hariIni: string): Promise<DashboardResult> {
+export async function dashboard(db: Db, user: AppUser, today: string): Promise<DashboardResult> {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return { projects: [], lateTasks: [], activeTasks: [] };
 
@@ -42,27 +42,27 @@ export async function dashboard(db: Db, user: AppUser, hariIni: string): Promise
 		.from(project)
 		.where(inArray(project.id, ids))
 		.orderBy(asc(project.id));
-	const semuaTugas = await db
+	const allTasks = await db
 		.select()
 		.from(task)
 		.where(inArray(task.projectId, ids))
 		.orderBy(asc(task.id));
 
 	const projects = listProjects.map((p) => {
-		const milik = semuaTugas.filter((t) => t.projectId === p.id);
-		const disetujui = milik.filter((t) => t.status === 'Approved').length;
+		const owned = allTasks.filter((t) => t.projectId === p.id);
+		const approvedTotal = owned.filter((t) => t.status === 'Approved').length;
 
 		return {
 			id: p.id,
 			name: p.name,
 			deadline: p.deadline,
-			taskCount: milik.length,
-			approvedCount: disetujui,
-			percentComplete: milik.length === 0 ? 0 : Math.round((disetujui / milik.length) * 100)
+			taskCount: owned.length,
+			approvedCount: approvedTotal,
+			percentComplete: owned.length === 0 ? 0 : Math.round((approvedTotal / owned.length) * 100)
 		};
 	});
 
-	const ringkas = (t: (typeof semuaTugas)[number]): TaskSummary => ({
+	const summarize = (t: (typeof allTasks)[number]): TaskSummary => ({
 		id: t.id,
 		title: t.title,
 		projectId: t.projectId,
@@ -71,10 +71,10 @@ export async function dashboard(db: Db, user: AppUser, hariIni: string): Promise
 		dueDate: t.dueDate
 	});
 
-	const lateTasks = semuaTugas
-		.filter((t) => t.dueDate !== null && t.dueDate < hariIni && t.status !== 'Approved')
-		.map(ringkas);
-	const activeTasks = semuaTugas.filter((t) => ACTIVE_STATUSES.includes(t.status)).map(ringkas);
+	const lateTasks = allTasks
+		.filter((t) => t.dueDate !== null && t.dueDate < today && t.status !== 'Approved')
+		.map(summarize);
+	const activeTasks = allTasks.filter((t) => ACTIVE_STATUSES.includes(t.status)).map(summarize);
 
 	return { projects, lateTasks, activeTasks };
 }

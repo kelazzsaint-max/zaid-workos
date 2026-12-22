@@ -9,6 +9,6 @@ export async function PATCH({ params, locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hasil = await markAsRead(getDb(env.DB), locals.user.id, Number(params.id));
-	return json(hasil.body, { status: hasil.status });
+	const result = await markAsRead(getDb(env.DB), locals.user.id, Number(params.id));
+	return json(result.body, { status: result.status });
 }

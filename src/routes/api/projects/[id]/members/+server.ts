@@ -9,7 +9,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { userId?: unknown };
-	const hasil = await addMember(env.DB, locals.user, Number(params.id), body.userId);
+	const result = await addMember(env.DB, locals.user, Number(params.id), body.userId);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

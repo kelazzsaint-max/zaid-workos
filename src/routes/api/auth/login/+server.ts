@@ -13,14 +13,14 @@ export async function POST({ request, cookies }) {
 	}
 
 	const db = getDb(env.DB);
-	const pengguna = await signIn(db, body.email, body.password);
+	const account = await signIn(db, body.email, body.password);
 
-	if (!pengguna) {
+	if (!account) {
 		return json({ message: 'Invalid email or password' }, { status: 401 });
 	}
 
-	const token = await createSession(db, pengguna.id);
+	const token = await createSession(db, account.id);
 	cookies.set('session', token, { path: '/', httpOnly: true, sameSite: 'lax' });
 
-	return json(pengguna);
+	return json(account);
 }

@@ -45,14 +45,14 @@ export async function updateTask(
 		return { status: 422, body: { message: 'Approved tasks cannot be changed' } };
 	}
 
-	const baru: Partial<Record<FieldKey, FieldValue>> = {};
+	const next: Partial<Record<FieldKey, FieldValue>> = {};
 
 	if (input.title !== undefined) {
 		const v = input.title;
 		if (typeof v !== 'string' || v.trim() === '') {
 			return { status: 400, body: { message: 'title must not be empty' } };
 		}
-		baru.title = v.trim();
+		next.title = v.trim();
 	}
 
 	if (input.description !== undefined) {
@@ -60,7 +60,7 @@ export async function updateTask(
 		if (v !== null && typeof v !== 'string') {
 			return { status: 400, body: { message: 'description must be text or null' } };
 		}
-		baru.description = v;
+		next.description = v;
 	}
 
 	if (input.priority !== undefined) {
@@ -68,7 +68,7 @@ export async function updateTask(
 		if (typeof v !== 'string' || !PRIORITIES.includes(v)) {
 			return { status: 400, body: { message: 'priority must be one of the allowed values' } };
 		}
-		baru.priority = v;
+		next.priority = v;
 	}
 
 	if (input.dueDate !== undefined) {
@@ -76,7 +76,7 @@ export async function updateTask(
 		if (v !== null && (typeof v !== 'string' || !isValidDate(v))) {
 			return { status: 400, body: { message: 'dueDate must be YYYY-MM-DD or null' } };
 		}
-		baru.dueDate = v;
+		next.dueDate = v;
 	}
 
 	if (input.assigneeId !== undefined) {
@@ -85,20 +85,20 @@ export async function updateTask(
 			return { status: 400, body: { message: 'assigneeId must be a number or null' } };
 		}
 		if (v !== null) {
-			const [calon] = await db
+			const [candidate] = await db
 				.select({ id: tabelUser.id, role: tabelUser.role })
 				.from(projectMember)
 				.innerJoin(tabelUser, eq(projectMember.userId, tabelUser.id))
 				.where(and(eq(projectMember.projectId, t.projectId), eq(projectMember.userId, v)))
 				.limit(1);
-			if (!calon || calon.role !== 'Developer') {
+			if (!candidate || candidate.role !== 'Developer') {
 				return {
 					status: 422,
 					body: { message: 'Assignee must be a Developer who is a member of the project' }
 				};
 			}
 		}
-		baru.assigneeId = v;
+		next.assigneeId = v;
 	}
 
 	if (input.milestoneId !== undefined) {
@@ -114,10 +114,10 @@ export async function updateTask(
 				.limit(1);
 			if (!m) return { status: 422, body: { message: 'Milestone not found in this project' } };
 		}
-		baru.milestoneId = v;
+		next.milestoneId = v;
 	}
 
-	const lama: Record<FieldKey, FieldValue> = {
+	const previous: Record<FieldKey, FieldValue> = {
 		title: t.title,
 		description: t.description,
 		priority: t.priority,
@@ -125,8 +125,8 @@ export async function updateTask(
 		assigneeId: t.assigneeId,
 		milestoneId: t.milestoneId
 	};
-	const berubah = (Object.keys(baru) as FieldKey[]).filter((k) => baru[k] !== lama[k]);
-	if (berubah.length === 0) {
+	const changed = (Object.keys(next) as FieldKey[]).filter((k) => next[k] !== previous[k]);
+	if (changed.length === 0) {
 		return { status: 400, body: { message: 'No changes requested' } };
 	}
 
@@ -134,17 +134,17 @@ export async function updateTask(
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const sebelum: Record<string, FieldValue> = {};
-	const sesudah: Record<string, FieldValue> = {};
-	for (const k of berubah) {
-		sebelum[k] = lama[k];
-		sesudah[k] = baru[k] ?? null;
+	const before: Record<string, FieldValue> = {};
+	const after: Record<string, FieldValue> = {};
+	for (const k of changed) {
+		before[k] = previous[k];
+		after[k] = next[k] ?? null;
 	}
 
-	const sekarang = new Date().toISOString();
-	const judulBaru = typeof baru.title === 'string' ? baru.title : t.title;
+	const now = new Date().toISOString();
+	const newTitle = typeof next.title === 'string' ? next.title : t.title;
 
-	const perintah = [
+	const statements = [
 		d1
 			.prepare(
 				`INSERT INTO activity_log
@@ -156,43 +156,43 @@ export async function updateTask(
 				user.id,
 				t.id,
 				t.projectId,
-				JSON.stringify(sebelum),
-				JSON.stringify(sesudah),
-				sekarang,
+				JSON.stringify(before),
+				JSON.stringify(after),
+				now,
 				t.id,
 				version
 			)
 	];
 
-	if (berubah.includes('assigneeId') && typeof baru.assigneeId === 'number') {
-		perintah.push(
+	if (changed.includes('assigneeId') && typeof next.assigneeId === 'number') {
+		statements.push(
 			d1
 				.prepare(
 					`INSERT INTO notification (user_id, message, is_read, created_at)
 					SELECT ?, ?, 0, ?
 					WHERE EXISTS (SELECT 1 FROM task WHERE id = ? AND version = ?)`
 				)
-				.bind(baru.assigneeId, `You were assigned to task: ${judulBaru}`, sekarang, t.id, version)
+				.bind(next.assigneeId, `You were assigned to task: ${newTitle}`, now, t.id, version)
 		);
 	}
 
-	const set = berubah.map((k) => `${COLUMNS[k]} = ?`).join(', ');
-	const nilai = berubah.map((k) => baru[k] ?? null);
-	perintah.push(
+	const set = changed.map((k) => `${COLUMNS[k]} = ?`).join(', ');
+	const values = changed.map((k) => next[k] ?? null);
+	statements.push(
 		d1
 			.prepare(
 				`UPDATE task SET ${set}, version = version + 1
 				WHERE id = ? AND version = ?
 				RETURNING id`
 			)
-			.bind(...nilai, t.id, version)
+			.bind(...values, t.id, version)
 	);
 
-	const hasil = await d1.batch(perintah);
-	if (hasil[hasil.length - 1].results.length === 0) {
+	const result = await d1.batch(statements);
+	if (result[result.length - 1].results.length === 0) {
 		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
-	const [tersimpan] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
-	return { status: 200, body: tersimpan };
+	const [saved] = await db.select().from(task).where(eq(task.id, t.id)).limit(1);
+	return { status: 200, body: saved };
 }

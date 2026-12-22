@@ -8,7 +8,7 @@ const db = getDb(env.DB);
 
 const admin = { id: 1, role: 'Admin', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
-const devLain = { id: 6, role: 'Developer', clientId: null };
+const otherDev = { id: 6, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 const pm = { id: 2, role: 'PM', clientId: null };
@@ -90,34 +90,34 @@ describe('daftar dan detail task (database, tantangan A1)', () => {
 	});
 
 	it('Client1 hanya melihat task proyek klien-nya', async () => {
-		const hasil = await listTasks(db, client1);
+		const result = await listTasks(db, client1);
 
-		expect(hasil.length).toBe(2);
-		expect(hasil.every((t) => t.projectId === 1)).toBe(true);
+		expect(result.length).toBe(2);
+		expect(result.every((t) => t.projectId === 1)).toBe(true);
 	});
 
 	it('Client2 hanya melihat task proyek klien-nya', async () => {
-		const hasil = await listTasks(db, client2);
+		const result = await listTasks(db, client2);
 
-		expect(hasil.length).toBe(1);
-		expect(hasil[0].projectId).toBe(2);
+		expect(result.length).toBe(1);
+		expect(result[0].projectId).toBe(2);
 	});
 
 	it('Developer anggota hanya melihat task proyek yang diikuti', async () => {
-		const hasil = await listTasks(db, dev);
+		const result = await listTasks(db, dev);
 
-		expect(hasil.length).toBe(2);
-		expect(hasil.every((t) => t.projectId === 1)).toBe(true);
+		expect(result.length).toBe(2);
+		expect(result.every((t) => t.projectId === 1)).toBe(true);
 	});
 
 	it('Developer yang bukan anggota proyek apa pun melihat daftar kosong', async () => {
-		expect(await listTasks(db, devLain)).toEqual([]);
+		expect(await listTasks(db, otherDev)).toEqual([]);
 	});
 
 	it('Client pemilik bisa membuka detail task miliknya', async () => {
-		const hasil = await getTask(db, client1, 1);
+		const result = await getTask(db, client1, 1);
 
-		expect(hasil?.title).toBe('Task 1');
+		expect(result?.title).toBe('Task 1');
 	});
 
 	it('Client dari klien lain tidak bisa membuka task (hasil null)', async () => {
@@ -131,18 +131,18 @@ describe('daftar dan detail task (database, tantangan A1)', () => {
 
 describe('log aktivitas proyek (database)', () => {
 	it('hanya memuat log proyek itu, berurutan', async () => {
-		const hasil = await projectLog(db, 1);
+		const result = await projectLog(db, 1);
 
-		expect(hasil.map((l) => l.id)).toEqual([1, 2]);
+		expect(result.map((l) => l.id)).toEqual([1, 2]);
 	});
 });
 
 describe('akses log aktivitas (tantangan A4)', () => {
 	it('PM anggota proyek boleh dan mendapat log proyeknya', async () => {
-		const hasil = await readLog(db, pm, 1);
+		const result = await readLog(db, pm, 1);
 
-		expect(hasil.status).toBe(200);
-		expect(Array.isArray(hasil.body) && hasil.body.length).toBe(2);
+		expect(result.status).toBe(200);
+		expect(Array.isArray(result.body) && result.body.length).toBe(2);
 	});
 
 	it('Developer anggota proyek ditolak karena rolenya', async () => {
@@ -183,10 +183,10 @@ describe('riwayat keputusan klien (database)', () => {
 	});
 
 	it('Client pemilik melihat riwayat berurutan, revisi lalu persetujuan', async () => {
-		const hasil = await decisionHistory(db, client1, 1);
+		const result = await decisionHistory(db, client1, 1);
 
-		expect(hasil?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
-		expect(hasil?.[0].reason).toBe('Fix the colors');
+		expect(result?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
+		expect(result?.[0].reason).toBe('Fix the colors');
 	});
 
 	it('Client dari klien lain mendapat null (jadi 404)', async () => {

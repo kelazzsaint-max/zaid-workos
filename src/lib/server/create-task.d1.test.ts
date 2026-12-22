@@ -18,7 +18,7 @@ import { createTask } from './create-task.ts';
 const db = getDb(env.DB);
 
 const pm = { id: 2, role: 'PM', clientId: null };
-const pmLain = { id: 7, role: 'PM', clientId: null };
+const otherPm = { id: 7, role: 'PM', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 
@@ -60,22 +60,22 @@ beforeEach(async () => {
 
 describe('buat task (database)', () => {
 	it('PM membuat task: tersimpan To Do versi 1, log dan notifikasi assignee tercatat', async () => {
-		const hasil = await createTask(env.DB, pm, 1, {
+		const result = await createTask(env.DB, pm, 1, {
 			title: 'New Task',
 			assigneeId: 3,
 			priority: 'High',
 			dueDate: '2026-12-20',
 			milestoneId: 1
 		});
-		const t = hasil.body as { id: number };
-		const [tersimpan] = await db.select().from(task).where(eq(task.id, t.id));
+		const t = result.body as { id: number };
+		const [saved] = await db.select().from(task).where(eq(task.id, t.id));
 		const log = await projectLog(db, 1);
 		const notif = await db.select().from(notification).where(eq(notification.userId, 3));
 
-		expect(hasil.status).toBe(201);
-		expect(tersimpan.status).toBe('To Do');
-		expect(tersimpan.version).toBe(1);
-		expect(tersimpan.priority).toBe('High');
+		expect(result.status).toBe(201);
+		expect(saved.status).toBe('To Do');
+		expect(saved.version).toBe(1);
+		expect(saved.priority).toBe('High');
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create task');
 		expect(notif.length).toBe(1);
@@ -84,16 +84,16 @@ describe('buat task (database)', () => {
 	});
 
 	it('task tanpa assignee tidak membuat notifikasi', async () => {
-		const hasil = await createTask(env.DB, pm, 1, { title: 'Without Assignee' });
+		const result = await createTask(env.DB, pm, 1, { title: 'Without Assignee' });
 
-		expect(hasil.status).toBe(201);
+		expect(result.status).toBe(201);
 		expect((await db.select().from(notification)).length).toBe(0);
 	});
 
 	it('Developer tidak boleh membuat task (403)', async () => {
-		const hasil = await createTask(env.DB, dev, 1, { title: 'X' });
+		const result = await createTask(env.DB, dev, 1, { title: 'X' });
 
-		expect(hasil.status).toBe(403);
+		expect(result.status).toBe(403);
 		expect((await db.select().from(task)).length).toBe(0);
 	});
 
@@ -102,7 +102,7 @@ describe('buat task (database)', () => {
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await createTask(env.DB, pmLain, 1, { title: 'X' })).status).toBe(404);
+		expect((await createTask(env.DB, otherPm, 1, { title: 'X' })).status).toBe(404);
 	});
 
 	it('title kosong ditolak 400', async () => {

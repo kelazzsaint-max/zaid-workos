@@ -9,7 +9,7 @@ import { getProject, createProject, listProjects, addMember } from './projects.t
 const db = getDb(env.DB);
 
 const pm = { id: 2, role: 'PM', clientId: null };
-const pmLain = { id: 7, role: 'PM', clientId: null };
+const otherPm = { id: 7, role: 'PM', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
@@ -44,17 +44,20 @@ beforeEach(async () => {
 
 describe('proyek dan anggota (database)', () => {
 	it('PM membuat proyek: tersimpan, PM jadi anggota, dan log tercatat', async () => {
-		const hasil = await createProject(env.DB, pm, {
+		const result = await createProject(env.DB, pm, {
 			name: 'New Project',
 			clientId: 2,
 			deadline: '2027-01-31'
 		});
-		const id = (hasil.body as { id: number }).id;
-		const [anggota] = await db.select().from(projectMember).where(eq(projectMember.projectId, id));
+		const id = (result.body as { id: number }).id;
+		const [membership] = await db
+			.select()
+			.from(projectMember)
+			.where(eq(projectMember.projectId, id));
 		const log = await projectLog(db, id);
 
-		expect(hasil.status).toBe(201);
-		expect(anggota.userId).toBe(2);
+		expect(result.status).toBe(201);
+		expect(membership.userId).toBe(2);
 		expect(log.length).toBe(1);
 		expect(log[0].action).toBe('create project');
 		expect(log[0].before).toBeNull();
@@ -62,34 +65,34 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('Developer tidak boleh membuat proyek (403)', async () => {
-		const hasil = await createProject(env.DB, dev, {
+		const result = await createProject(env.DB, dev, {
 			name: 'X',
 			clientId: 1,
 			deadline: '2027-01-31'
 		});
 
-		expect(hasil.status).toBe(403);
+		expect(result.status).toBe(403);
 		expect((await db.select().from(project)).length).toBe(1);
 	});
 
 	it('klien yang tidak ada ditolak 422', async () => {
-		const hasil = await createProject(env.DB, pm, {
+		const result = await createProject(env.DB, pm, {
 			name: 'X',
 			clientId: 99,
 			deadline: '2027-01-31'
 		});
 
-		expect(hasil.status).toBe(422);
+		expect(result.status).toBe(422);
 	});
 
 	it('format deadline yang salah ditolak 400', async () => {
-		const hasil = await createProject(env.DB, pm, {
+		const result = await createProject(env.DB, pm, {
 			name: 'X',
 			clientId: 1,
 			deadline: '31-01-2027'
 		});
 
-		expect(hasil.status).toBe(400);
+		expect(result.status).toBe(400);
 	});
 
 	it('Client hanya melihat proyek milik klien-nya', async () => {
@@ -103,12 +106,12 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('PM anggota menambah Developer: tersimpan dan log tercatat', async () => {
-		const hasil = await addMember(env.DB, pm, 1, 6);
-		const anggota = await db.select().from(projectMember).where(eq(projectMember.projectId, 1));
+		const result = await addMember(env.DB, pm, 1, 6);
+		const membership = await db.select().from(projectMember).where(eq(projectMember.projectId, 1));
 		const log = await projectLog(db, 1);
 
-		expect(hasil.status).toBe(201);
-		expect(anggota.map((a) => a.userId).sort()).toEqual([2, 3, 6]);
+		expect(result.status).toBe(201);
+		expect(membership.map((a) => a.userId).sort()).toEqual([2, 3, 6]);
 		expect(log[0].action).toBe('add member');
 	});
 
@@ -117,7 +120,7 @@ describe('proyek dan anggota (database)', () => {
 	});
 
 	it('PM yang bukan anggota proyek mendapat 404', async () => {
-		expect((await addMember(env.DB, pmLain, 1, 6)).status).toBe(404);
+		expect((await addMember(env.DB, otherPm, 1, 6)).status).toBe(404);
 	});
 
 	it('pengguna Client tidak bisa dijadikan anggota (422)', async () => {

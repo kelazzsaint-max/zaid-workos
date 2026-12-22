@@ -9,12 +9,12 @@ export async function GET({ params, locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hasil = await listComments(getDb(env.DB), locals.user, Number(params.id));
-	if (hasil === null) {
+	const result = await listComments(getDb(env.DB), locals.user, Number(params.id));
+	if (result === null) {
 		return json({ message: 'Task not found' }, { status: 404 });
 	}
 
-	return json(hasil);
+	return json(result);
 }
 
 // POST /api/tasks/:id/comments: menulis komentar di task.
@@ -24,7 +24,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { body?: unknown };
-	const hasil = await writeComment(getDb(env.DB), locals.user, Number(params.id), body.body);
+	const result = await writeComment(getDb(env.DB), locals.user, Number(params.id), body.body);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

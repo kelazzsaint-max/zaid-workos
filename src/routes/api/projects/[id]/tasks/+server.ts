@@ -9,7 +9,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-	const hasil = await createTask(env.DB, locals.user, Number(params.id), body);
+	const result = await createTask(env.DB, locals.user, Number(params.id), body);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

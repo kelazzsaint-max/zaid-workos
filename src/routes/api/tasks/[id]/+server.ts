@@ -25,7 +25,7 @@ export async function PATCH({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
-	const hasil = await updateTask(env.DB, locals.user, Number(params.id), body);
+	const result = await updateTask(env.DB, locals.user, Number(params.id), body);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

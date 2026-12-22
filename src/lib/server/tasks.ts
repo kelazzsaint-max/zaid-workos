@@ -9,24 +9,24 @@ type AppUser = { id: number; role: string; clientId: number | null };
 // Daftar nomor proyek yang boleh dilihat pengguna, dipakai untuk menyaring task dan dashboard.
 export async function allowedProjectIds(db: Db, user: AppUser): Promise<number[]> {
 	if (user.role === 'Admin') {
-		const semua = await db.select({ id: project.id }).from(project);
-		return semua.map((p) => p.id);
+		const all = await db.select({ id: project.id }).from(project);
+		return all.map((p) => p.id);
 	}
 
 	if (user.role === 'Client') {
 		if (user.clientId === null) return [];
-		const milik = await db
+		const owned = await db
 			.select({ id: project.id })
 			.from(project)
 			.where(eq(project.clientId, user.clientId));
-		return milik.map((p) => p.id);
+		return owned.map((p) => p.id);
 	}
 
-	const ikut = await db
+	const joined = await db
 		.select({ id: projectMember.projectId })
 		.from(projectMember)
 		.where(eq(projectMember.userId, user.id));
-	return ikut.map((p) => p.id);
+	return joined.map((p) => p.id);
 }
 
 // Daftar task, hanya dari proyek yang boleh dilihat pengguna.

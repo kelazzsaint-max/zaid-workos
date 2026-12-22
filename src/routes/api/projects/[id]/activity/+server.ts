@@ -9,6 +9,6 @@ export async function GET({ params, locals }) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
 
-	const hasil = await readLog(getDb(env.DB), locals.user, Number(params.id));
-	return json(hasil.body, { status: hasil.status });
+	const result = await readLog(getDb(env.DB), locals.user, Number(params.id));
+	return json(result.body, { status: result.status });
 }

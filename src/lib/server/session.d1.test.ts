@@ -24,9 +24,9 @@ beforeEach(async () => {
 describe('sesi login (database)', () => {
 	it('sesi yang baru dibuat mengembalikan penggunanya', async () => {
 		const token = await createSession(db, 1);
-		const pengguna = await getUserFromSession(db, token);
+		const account = await getUserFromSession(db, token);
 
-		expect(pengguna).toEqual({ id: 1, name: 'Budi', role: 'Developer', clientId: null });
+		expect(account).toEqual({ id: 1, name: 'Budi', role: 'Developer', clientId: null });
 	});
 
 	it('kode yang tidak dikenal ditolak', async () => {

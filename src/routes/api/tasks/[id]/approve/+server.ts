@@ -9,7 +9,7 @@ export async function POST({ params, request, locals }) {
 	}
 
 	const body = (await request.json().catch(() => ({}))) as { version?: unknown };
-	const hasil = await decide(
+	const result = await decide(
 		env.DB,
 		locals.user,
 		Number(params.id),
@@ -18,5 +18,5 @@ export async function POST({ params, request, locals }) {
 		null
 	);
 
-	return json(hasil.body, { status: hasil.status });
+	return json(result.body, { status: result.status });
 }

@@ -17,7 +17,7 @@ import { changeStatus } from './change-status.ts';
 const db = getDb(env.DB);
 
 const dev = { id: 3, role: 'Developer', clientId: null };
-const devLain = { id: 6, role: 'Developer', clientId: null };
+const otherDev = { id: 6, role: 'Developer', clientId: null };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
 async function fetchTask(id: number) {
@@ -61,11 +61,11 @@ beforeEach(async () => {
 
 describe('ubah status task (database, tantangan A2 dan A3)', () => {
 	it('Developer yang di-assign berhasil, versi naik, dan log tercatat', async () => {
-		const hasil = await changeStatus(env.DB, dev, 1, 'In Progress', 1);
+		const result = await changeStatus(env.DB, dev, 1, 'In Progress', 1);
 		const t = await fetchTask(1);
 		const log = await projectLog(db, 1);
 
-		expect(hasil.status).toBe(200);
+		expect(result.status).toBe(200);
 		expect(t.status).toBe('In Progress');
 		expect(t.version).toBe(2);
 		expect(log.length).toBe(1);
@@ -75,9 +75,9 @@ describe('ubah status task (database, tantangan A2 dan A3)', () => {
 	});
 
 	it('Approved dikembalikan ke In Progress ditolak 422, data dan log tidak berubah', async () => {
-		const hasil = await changeStatus(env.DB, dev, 3, 'In Progress', 1);
+		const result = await changeStatus(env.DB, dev, 3, 'In Progress', 1);
 
-		expect(hasil.status).toBe(422);
+		expect(result.status).toBe(422);
 		expect((await fetchTask(3)).status).toBe('Approved');
 		expect((await projectLog(db, 1)).length).toBe(0);
 	});
@@ -87,32 +87,32 @@ describe('ubah status task (database, tantangan A2 dan A3)', () => {
 	});
 
 	it('Developer yang bukan assignee ditolak 403', async () => {
-		expect((await changeStatus(env.DB, devLain, 1, 'In Progress', 1)).status).toBe(403);
+		expect((await changeStatus(env.DB, otherDev, 1, 'In Progress', 1)).status).toBe(403);
 	});
 
 	it('Developer tidak boleh approve lewat pintu status', async () => {
-		const hasil = await changeStatus(env.DB, dev, 2, 'Approved', 1);
+		const result = await changeStatus(env.DB, dev, 2, 'Approved', 1);
 
-		expect(hasil.status).toBe(403);
+		expect(result.status).toBe(403);
 		expect((await fetchTask(2)).status).toBe('In Review');
 	});
 
 	it('version usang ditolak 409 dan tidak menimpa perubahan pertama', async () => {
 		await changeStatus(env.DB, dev, 1, 'In Progress', 1);
-		const hasil = await changeStatus(env.DB, dev, 1, 'In Review', 1);
+		const result = await changeStatus(env.DB, dev, 1, 'In Review', 1);
 
-		expect(hasil.status).toBe(409);
+		expect(result.status).toBe(409);
 		expect((await fetchTask(1)).status).toBe('In Progress');
 		expect((await projectLog(db, 1)).length).toBe(1);
 	});
 
 	it('dua permintaan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
-		const hasil = await Promise.all([
+		const result = await Promise.all([
 			changeStatus(env.DB, dev, 1, 'In Progress', 1),
 			changeStatus(env.DB, dev, 1, 'In Progress', 1)
 		]);
 
-		expect(hasil.filter((h) => h.status === 200).length).toBe(1);
+		expect(result.filter((h) => h.status === 200).length).toBe(1);
 		expect((await fetchTask(1)).version).toBe(2);
 		expect((await projectLog(db, 1)).length).toBe(1);
 	});

@@ -5,11 +5,11 @@ import { client, project, projectMember, task, user } from './db/schema.ts';
 import { dashboard } from './dashboard.ts';
 
 const db = getDb(env.DB);
-const HARI_INI = '2026-12-16';
+const TODAY = '2026-12-16';
 
 const admin = { id: 1, role: 'Admin', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
-const devLuar = { id: 6, role: 'Developer', clientId: null };
+const outsideDev = { id: 6, role: 'Developer', clientId: null };
 const client1 = { id: 4, role: 'Client', clientId: 1 };
 const client2 = { id: 5, role: 'Client', clientId: 2 };
 
@@ -54,65 +54,65 @@ beforeEach(async () => {
 
 describe('dashboard (database)', () => {
 	it('progres proyek: jumlah task, jumlah Approved, dan persen selesai', async () => {
-		const hasil = await dashboard(db, client1, HARI_INI);
+		const result = await dashboard(db, client1, TODAY);
 
-		expect(hasil.projects.length).toBe(1);
-		expect(hasil.projects[0].taskCount).toBe(6);
-		expect(hasil.projects[0].approvedCount).toBe(1);
-		expect(hasil.projects[0].percentComplete).toBe(17);
+		expect(result.projects.length).toBe(1);
+		expect(result.projects[0].taskCount).toBe(6);
+		expect(result.projects[0].approvedCount).toBe(1);
+		expect(result.projects[0].percentComplete).toBe(17);
 	});
 
 	it('proyek tanpa task punya persen selesai 0', async () => {
-		const hasil = await dashboard(db, client2, HARI_INI);
-		const proyekKosong = hasil.projects.find((p) => p.id === 3);
+		const result = await dashboard(db, client2, TODAY);
+		const emptyProject = result.projects.find((p) => p.id === 3);
 
-		expect(hasil.projects.length).toBe(2);
-		expect(proyekKosong?.taskCount).toBe(0);
-		expect(proyekKosong?.percentComplete).toBe(0);
+		expect(result.projects.length).toBe(2);
+		expect(emptyProject?.taskCount).toBe(0);
+		expect(emptyProject?.percentComplete).toBe(0);
 	});
 
 	it('tugas terlambat: lewat tenggat dan belum Approved', async () => {
-		const hasil = await dashboard(db, admin, HARI_INI);
+		const result = await dashboard(db, admin, TODAY);
 
-		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5, 6, 7]);
+		expect(result.lateTasks.map((t) => t.id)).toEqual([2, 5, 6, 7]);
 	});
 
 	it('task Approved tidak pernah dianggap terlambat', async () => {
-		const hasil = await dashboard(db, admin, HARI_INI);
+		const result = await dashboard(db, admin, TODAY);
 
-		expect(hasil.lateTasks.map((t) => t.id)).not.toContain(1);
+		expect(result.lateTasks.map((t) => t.id)).not.toContain(1);
 	});
 
 	it('tenggat yang jatuh hari ini belum dianggap terlambat', async () => {
-		const hasil = await dashboard(db, admin, HARI_INI);
+		const result = await dashboard(db, admin, TODAY);
 
-		expect(hasil.lateTasks.map((t) => t.id)).not.toContain(8);
+		expect(result.lateTasks.map((t) => t.id)).not.toContain(8);
 	});
 
 	it('pekerjaan aktif: In Progress, In Review, dan Revision', async () => {
-		const hasil = await dashboard(db, admin, HARI_INI);
+		const result = await dashboard(db, admin, TODAY);
 
-		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5, 6]);
+		expect(result.activeTasks.map((t) => t.id)).toEqual([2, 4, 5, 6]);
 	});
 
 	it('Client hanya melihat data proyek klien-nya', async () => {
-		const hasil = await dashboard(db, client1, HARI_INI);
+		const result = await dashboard(db, client1, TODAY);
 
-		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
-		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5]);
-		expect(hasil.activeTasks.map((t) => t.id)).toEqual([2, 4, 5]);
+		expect(result.projects.map((p) => p.id)).toEqual([1]);
+		expect(result.lateTasks.map((t) => t.id)).toEqual([2, 5]);
+		expect(result.activeTasks.map((t) => t.id)).toEqual([2, 4, 5]);
 	});
 
 	it('Developer anggota hanya melihat proyek yang diikuti', async () => {
-		const hasil = await dashboard(db, dev, HARI_INI);
+		const result = await dashboard(db, dev, TODAY);
 
-		expect(hasil.projects.map((p) => p.id)).toEqual([1]);
-		expect(hasil.lateTasks.map((t) => t.id)).toEqual([2, 5]);
+		expect(result.projects.map((p) => p.id)).toEqual([1]);
+		expect(result.lateTasks.map((t) => t.id)).toEqual([2, 5]);
 	});
 
 	it('pengguna tanpa proyek mendapat dashboard kosong', async () => {
-		const hasil = await dashboard(db, devLuar, HARI_INI);
+		const result = await dashboard(db, outsideDev, TODAY);
 
-		expect(hasil).toEqual({ projects: [], lateTasks: [], activeTasks: [] });
+		expect(result).toEqual({ projects: [], lateTasks: [], activeTasks: [] });
 	});
 });

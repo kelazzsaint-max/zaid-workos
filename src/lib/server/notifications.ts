@@ -15,12 +15,12 @@ export function listNotifications(db: Db, userId: number) {
 
 // Menandai notifikasi milik sendiri sebagai dibaca; milik orang lain dijawab 404.
 export async function markAsRead(db: Db, userId: number, id: number) {
-	const [diubah] = await db
+	const [updated] = await db
 		.update(notification)
 		.set({ isRead: true })
 		.where(and(eq(notification.id, id), eq(notification.userId, userId)))
 		.returning();
 
-	if (!diubah) return { status: 404, body: { message: 'Notification not found' } };
-	return { status: 200, body: diubah };
+	if (!updated) return { status: 404, body: { message: 'Notification not found' } };
+	return { status: 200, body: updated };
 }
