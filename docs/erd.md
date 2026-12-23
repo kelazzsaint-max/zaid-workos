@@ -4,38 +4,46 @@
 
 ```mermaid
 erDiagram
-CLIENT |o--o{ USER : punya
-CLIENT ||--o{ PROJECT : memiliki
-USER ||--o{ PROJECT : membuat
-USER ||--o{ ProjectMember : ikut
-PROJECT ||--o{ ProjectMember : punya_anggota
-PROJECT ||--o{ MILESTONE : punya
-PROJECT ||--o{ TASK : punya
-MILESTONE |o--o{ TASK : mengelompokkan
-USER |o--o{ TASK : mengerjakan
-TASK ||--o{ COMMENT : punya
-USER ||--o{ COMMENT : menulis
-TASK ||--o{ APPROVAL : punya
-USER ||--o{ APPROVAL : memutuskan
-USER ||--o{ ActivityLog : pelaku
-USER ||--o{ NOTIFICATION : menerima
+client |o--o{ user : "punya akun"
+client ||--o{ project : memiliki
+user ||--o{ project : membuat
+user ||--o{ project_member : ikut
+project ||--o{ project_member : "punya anggota"
+project ||--o{ milestone : punya
+project ||--o{ task : punya
+milestone |o--o{ task : mengelompokkan
+user |o--o{ task : mengerjakan
+task ||--o{ comment : punya
+user ||--o{ comment : menulis
+task ||--o{ approval : punya
+project ||--o{ approval : mencakup
+user ||--o{ approval : memutuskan
+user ||--o{ activity_log : melakukan
+project ||--o{ activity_log : mencatat
+user ||--o{ notification : menerima
+user ||--o{ session : "punya sesi"
 ```
 
 ## Kolom Tiap Tabel
 
-- **User**: id, name, email, passwordHash, role, clientId (kosong kalau bukan Client)
-- **Client**: id, name
-- **Project**: id, name, clientId, deadline, createdBy
-- **ProjectMember**: userId, projectId, joinedAt
-- **Milestone**: id, projectId, title, dueDate
-- **Task**: id, projectId, milestoneId (boleh kosong), title, description, status, priority, assigneeId, dueDate, version
-- **Comment**: id, taskId, userId, body, createdAt
-- **Approval**: id, taskId, clientUserId, decision, reason, createdAt
-- **ActivityLog**: id, actorId, action, entityType, entityId, before, after, createdAt
-- **Notification**: id, userId, message, isRead, createdAt
+| Tabel | Kolom |
+| --- | --- |
+| client | id, name |
+| user | id, name, email (unik), password_hash, role, client_id (hanya untuk Client) |
+| project | id, name, client_id, deadline, created_by |
+| project_member | user_id, project_id, joined_at |
+| milestone | id, project_id, title, due_date (boleh kosong) |
+| task | id, project_id, milestone_id (boleh kosong), title, description (boleh kosong), status, priority, assignee_id (boleh kosong), due_date (boleh kosong), version |
+| comment | id, task_id, user_id, body, created_at |
+| approval | id, task_id, project_id, client_user_id, decision, reason (boleh kosong), created_at |
+| activity_log | id, actor_id, action, entity_type, entity_id, project_id, before, after, created_at |
+| notification | id, user_id, message, is_read, created_at |
+| session | id, user_id, created_at, expires_at |
 
 ## Catatan Desain
 
-- Hak akses selalu dicek dengan "naik" ke Project, lalu memeriksa ProjectMember (atau clientId untuk Client).
-- Approval dan ActivityLog hanya boleh ditambah barisnya, tidak boleh diubah atau dihapus.
-- Kolom `version` di Task dipakai untuk mencegah update yang bentrok (tantangan A2).
+- Hak akses dicek lewat proyek: Client berdasarkan `client_id`, anggota tim berdasarkan `project_member`.
+- Tabel `approval` dan `activity_log` hanya ditambah barisnya. Aplikasi tidak menyediakan cara untuk mengubah atau menghapusnya.
+- Kolom `version` pada `task` mencegah perubahan yang bentrok saling menimpa.
+- Tabel `session` menyimpan sesi login. Sesi berlaku 7 hari.
+- Password tidak disimpan asli, hanya hasil hash-nya (PBKDF2).
