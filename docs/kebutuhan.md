@@ -1,51 +1,62 @@
 \# Kebutuhan Sistem
 
-\## Matriks Role x Aksi
+
+
+\## Matriks Role dan Aksi
+
+
 
 | Aksi | Admin | PM | Developer | Client |
 
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 
 | Buat proyek | Ya | Ya | Tidak | Tidak |
 
-| Tambah anggota proyek | Ya | Ya,hanya di proyek yang dia kelola | Tidak | Tidak |
+| Lihat proyek dan task | Semua | Proyek yang diikuti | Proyek yang diikuti | Proyek miliknya |
 
-| Lihat proyek | Ya,semua | Ya,Proyek yang ia ikuti | Ya,proyek yang ia ikuti | Ya,hanya proyek miliknya |
+| Tambah anggota proyek | Ya | Proyek yang diikuti | Tidak | Tidak |
 
-| Buat dan assign task | Ya | Ya,di proyeknya | Tidak | Tidak |
+| Buat milestone | Ya | Proyek yang diikuti | Tidak | Tidak |
 
-| Ubah status ke In Progress / In Review | Tidak | Tidak | Ya,hanya task yang di assign ke dia | Tidak |
+| Buat, ubah, dan assign task | Ya | Proyek yang diikuti | Tidak | Tidak |
 
-| Approve / minta revisi | Tidak | Tidak | Tidak | Ya,hanya task di proyeknya,dan revisi wajib ada alasan |
+| Ubah status task | Tidak | Tidak | Task yang ditugaskan kepadanya | Tidak |
 
-| Lihat audit log | Ya,semua | Ya,proyek yang ia kelola | Tidak | Tidak |
+| Setujui atau minta revisi | Tidak | Tidak | Tidak | Proyek miliknya |
+
+| Baca dan tulis komentar | Ya | Proyek yang diikuti | Proyek yang diikuti | Proyek miliknya |
+
+| Lihat riwayat aktivitas | Semua | Proyek yang diikuti | Tidak | Tidak |
+
+
 
 \## Alur Status Task
 
-Status yang ada: To Do, In Progress, In Review, Approved, Revision.
+
 
 | Dari | Ke | Siapa yang boleh | Syarat |
 
-|---|---|---|---|
+| --- | --- | --- | --- |
 
-| To Do | In Progress | Developer yang di-assign | - |
+| To Do | In Progress | Developer yang ditugaskan | - |
 
-| In Progress | In Review | Developer yang di-assign | - |
+| In Progress | In Review | Developer yang ditugaskan | - |
 
 | In Review | Approved | Client pemilik proyek | - |
 
 | In Review | Revision | Client pemilik proyek | Alasan wajib diisi |
 
-| Revision | In Progress | Developer yang di-assign | - |
+| Revision | In Progress | Developer yang ditugaskan | - |
 
-Aturan penting:
 
-\- Approved adalah status akhir. Tidak ada perpindahan keluar dari Approved.
+
+\## Aturan Penting
+
+
 
 \- Semua perpindahan di luar tabel di atas ditolak oleh server.
 
 \- Contoh yang ditolak: To Do langsung ke Approved, dan Approved kembali ke In Progress.
 
-\## Task yang Sudah Approved
+\- Approved adalah status akhir. Task-nya tidak bisa diubah atau dibuka kembali. Kalau ada kesalahan, buat task baru supaya riwayat keputusan klien tetap utuh.
 
-Task yang sudah Approved tidak bisa dibuka kembali. Kalau ada kesalahan, buat task baru. Alasannya: menjaga riwayat keputusan klien tetap utuh.
