@@ -75,19 +75,55 @@ export function isValidDate(text: string): boolean {
 	);
 }
 
+// Menghasilkan tanggal kalender Asia/Jakarta dalam format YYYY-MM-DD.
+export function todayInJakarta(now: Date = new Date()): string {
+	const parts = new Intl.DateTimeFormat('en-US', {
+		timeZone: 'Asia/Jakarta',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit'
+	}).formatToParts(now);
+	const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+	return `${values.year}-${values.month}-${values.day}`;
+}
+
 // Daftar proyek yang boleh dilihat pengguna.
 export async function listProjects(db: Db, user: AppUser) {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return [];
 
-	return db.select().from(project).where(inArray(project.id, ids)).orderBy(asc(project.id));
+	return db
+		.select({
+			id: project.id,
+			name: project.name,
+			clientId: project.clientId,
+			clientName: client.name,
+			deadline: project.deadline,
+			createdBy: project.createdBy
+		})
+		.from(project)
+		.innerJoin(client, eq(project.clientId, client.id))
+		.where(inArray(project.id, ids))
+		.orderBy(asc(project.id));
 }
 
 // Satu proyek, atau null kalau tidak ada atau bukan hak pengguna.
 export async function getProject(db: Db, user: AppUser, id: number) {
 	if (!(await hasAccess(db, user, id))) return null;
 
-	const [p] = await db.select().from(project).where(eq(project.id, id)).limit(1);
+	const [p] = await db
+		.select({
+			id: project.id,
+			name: project.name,
+			clientId: project.clientId,
+			clientName: client.name,
+			deadline: project.deadline,
+			createdBy: project.createdBy
+		})
+		.from(project)
+		.innerJoin(client, eq(project.clientId, client.id))
+		.where(eq(project.id, id))
+		.limit(1);
 	return p ?? null;
 }
 
@@ -95,7 +131,8 @@ export async function getProject(db: Db, user: AppUser, id: number) {
 export async function createProject(
 	d1: D1Database,
 	user: AppUser,
-	input: { name?: unknown; clientId?: unknown; deadline?: unknown }
+	input: { name?: unknown; clientId?: unknown; deadline?: unknown },
+	referenceNow: Date = new Date()
 ) {
 	if (user.role !== 'Admin' && user.role !== 'PM') {
 		return { status: 403, body: { message: 'Only Admin or PM can create projects' } };
@@ -107,6 +144,12 @@ export async function createProject(
 		return {
 			status: 400,
 			body: { message: 'name, clientId, and deadline (YYYY-MM-DD) are required' }
+		};
+	}
+	if (deadline < todayInJakarta(referenceNow)) {
+		return {
+			status: 422,
+			body: { message: 'Deadline cannot be before today' }
 		};
 	}
 

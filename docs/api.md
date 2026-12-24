@@ -28,18 +28,18 @@
 
 ## Proyek
 
-| Method | Alamat                       | Siapa             | Body / keterangan                                                                |
-| ------ | ---------------------------- | ----------------- | -------------------------------------------------------------------------------- |
-| GET    | /api/projects                | Semua role        | Hanya proyek yang menjadi haknya                                                 |
-| POST   | /api/projects                | Admin, PM         | `name`, `clientId`, `deadline` (YYYY-MM-DD). PM pembuat otomatis menjadi anggota |
-| GET    | /api/projects/:id            | Yang berhak       | Detail proyek                                                                    |
-| GET    | /api/clients                 | Admin, PM         | Daftar klien: `id`, `name`                                                       |
-| GET    | /api/users                   | Admin, PM         | Daftar pengguna PM dan Developer: `id`, `name`, `role`; tanpa `passwordHash`     |
-| POST   | /api/projects/:id/members    | Admin, PM anggota | `userId` (PM atau Developer). Sudah menjadi anggota: 409                         |
-| GET    | /api/projects/:id/members    | Admin, PM anggota | Daftar anggota proyek: `id`, `name`, `role`, `joinedAt`; proyek lain: 404        |
-| GET    | /api/projects/:id/milestones | Yang berhak       | Milestone beserta `taskCount` dan `approvedCount`                                |
-| POST   | /api/projects/:id/milestones | Admin, PM anggota | `title`, `dueDate` (opsional)                                                    |
-| GET    | /api/projects/:id/activity   | Admin, PM anggota | Riwayat aktivitas proyek                                                         |
+| Method | Alamat                       | Siapa             | Body / keterangan                                                                                                  |
+| ------ | ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------ |
+| GET    | /api/projects                | Semua role        | Hanya proyek yang menjadi haknya, beserta `clientName` dari klien proyek                                           |
+| POST   | /api/projects                | Admin, PM         | `name`, `clientId`, `deadline` (YYYY-MM-DD, tidak boleh sebelum hari ini WIB). PM pembuat otomatis menjadi anggota |
+| GET    | /api/projects/:id            | Yang berhak       | Detail proyek                                                                                                      |
+| GET    | /api/clients                 | Admin, PM         | Daftar klien: `id`, `name`                                                                                         |
+| GET    | /api/users                   | Admin, PM         | Daftar pengguna PM dan Developer: `id`, `name`, `role`; tanpa `passwordHash`                                       |
+| POST   | /api/projects/:id/members    | Admin, PM anggota | `userId` (PM atau Developer). Sudah menjadi anggota: 409                                                           |
+| GET    | /api/projects/:id/members    | Admin, PM anggota | Daftar anggota proyek: `id`, `name`, `role`, `joinedAt`; proyek lain: 404                                          |
+| GET    | /api/projects/:id/milestones | Yang berhak       | Milestone beserta `taskCount` dan `approvedCount`                                                                  |
+| POST   | /api/projects/:id/milestones | Admin, PM anggota | `title`, `dueDate` (opsional)                                                                                      |
+| GET    | /api/projects/:id/activity   | Admin, PM anggota | Riwayat aktivitas proyek                                                                                           |
 
 ## Task
 

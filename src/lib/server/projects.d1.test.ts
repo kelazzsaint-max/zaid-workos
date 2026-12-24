@@ -12,7 +12,8 @@ import {
 	isValidDate,
 	listClients,
 	listUsers,
-	listProjectMembers
+	listProjectMembers,
+	todayInJakarta
 } from './projects.ts';
 
 const db = getDb(env.DB);
@@ -54,6 +55,73 @@ beforeEach(async () => {
 });
 
 describe('proyek dan anggota (database)', () => {
+	it('setiap role menerima clientName proyek yang boleh dilihatnya', async () => {
+		const adminProjects = await listProjects(db, admin);
+		const pmProjects = await listProjects(db, pm);
+		const devProjects = await listProjects(db, dev);
+		const clientProjects = await listProjects(db, client1);
+
+		expect(adminProjects[0].clientName).toBe('Client One');
+		expect(pmProjects[0].clientName).toBe('Client One');
+		expect(devProjects[0].clientName).toBe('Client One');
+		expect(clientProjects[0].clientName).toBe('Client One');
+	});
+
+	it('Client tidak menerima nama klien lain dari daftar proyek', async () => {
+		await db.insert(project).values({
+			id: 2,
+			name: 'Project 2',
+			clientId: 2,
+			deadline: '2027-01-31',
+			createdBy: 7
+		});
+
+		const ownProjects = await listProjects(db, client2);
+		const otherProjects = await listProjects(db, client1);
+
+		expect(ownProjects).toHaveLength(1);
+		expect(ownProjects[0].clientName).toBe('Client Two');
+		expect(otherProjects).toHaveLength(1);
+		expect(JSON.stringify(otherProjects)).not.toContain('Client Two');
+	});
+
+	it('deadline ditolak kalau lewat hari ini WIB dan diterima untuk hari ini atau sesudahnya', async () => {
+		const now = new Date('2026-12-24T10:00:00.000Z');
+		const today = todayInJakarta(now);
+		const yesterday = '2026-12-23';
+		const tomorrow = '2026-12-25';
+
+		expect(today).toBe('2026-12-24');
+		const pastResult = await createProject(
+			env.DB,
+			pm,
+			{ name: 'Past deadline', clientId: 1, deadline: yesterday },
+			now
+		);
+		expect(pastResult.status).toBe(422);
+		expect(pastResult.body).toEqual({ message: 'Deadline cannot be before today' });
+		expect(
+			(
+				await createProject(
+					env.DB,
+					pm,
+					{ name: 'Today deadline', clientId: 1, deadline: today },
+					now
+				)
+			).status
+		).toBe(201);
+		expect(
+			(
+				await createProject(
+					env.DB,
+					pm,
+					{ name: 'Future deadline', clientId: 1, deadline: tomorrow },
+					now
+				)
+			).status
+		).toBe(201);
+	});
+
 	it('daftar klien dan pengguna: tanpa sesi ditolak 401', async () => {
 		expect((await listClients(db, null)).status).toBe(401);
 		expect((await listUsers(db, null)).status).toBe(401);
