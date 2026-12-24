@@ -7,6 +7,59 @@ import { allowedProjectIds } from './tasks.ts';
 type Db = ReturnType<typeof getDb>;
 type AppUser = { id: number; role: string; clientId: number | null };
 
+// Daftar klien untuk Admin dan PM, atau null tanpa sesi.
+export async function listClients(db: Db, user: AppUser | null) {
+	if (!user) return { status: 401, body: { message: 'Not logged in' } };
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { message: 'Only Admin or PM can view clients' } };
+	}
+
+	const rows = await db
+		.select({ id: client.id, name: client.name })
+		.from(client)
+		.orderBy(asc(client.id));
+	return { status: 200, body: rows };
+}
+
+// Daftar pengguna yang dapat menjadi anggota atau assignee. Data Client dan password tidak dikirim.
+export async function listUsers(db: Db, user: AppUser | null) {
+	if (!user) return { status: 401, body: { message: 'Not logged in' } };
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { message: 'Only Admin or PM can view users' } };
+	}
+
+	const rows = await db
+		.select({ id: tabelUser.id, name: tabelUser.name, role: tabelUser.role })
+		.from(tabelUser)
+		.where(inArray(tabelUser.role, ['PM', 'Developer']))
+		.orderBy(asc(tabelUser.id));
+	return { status: 200, body: rows };
+}
+
+// Daftar anggota satu proyek. Pemeriksaan akses dilakukan sebelum pemeriksaan role.
+export async function listProjectMembers(db: Db, user: AppUser | null, projectId: number) {
+	if (!user) return { status: 401, body: { message: 'Not logged in' } };
+	if (!(await hasAccess(db, user, projectId))) {
+		return { status: 404, body: { message: 'Project not found' } };
+	}
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { message: 'Only Admin or PM can view project members' } };
+	}
+
+	const rows = await db
+		.select({
+			id: tabelUser.id,
+			name: tabelUser.name,
+			role: tabelUser.role,
+			joinedAt: projectMember.joinedAt
+		})
+		.from(projectMember)
+		.innerJoin(tabelUser, eq(projectMember.userId, tabelUser.id))
+		.where(eq(projectMember.projectId, projectId))
+		.orderBy(asc(tabelUser.id));
+	return { status: 200, body: rows };
+}
+
 // Memeriksa teks tanggal berformat YYYY-MM-DD yang benar-benar ada di kalender.
 export function isValidDate(text: string): boolean {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);

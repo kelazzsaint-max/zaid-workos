@@ -4,10 +4,20 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, project, projectMember, user } from './db/schema.ts';
 import { projectLog } from './tasks.ts';
-import { getProject, createProject, listProjects, addMember, isValidDate } from './projects.ts';
+import {
+	getProject,
+	createProject,
+	listProjects,
+	addMember,
+	isValidDate,
+	listClients,
+	listUsers,
+	listProjectMembers
+} from './projects.ts';
 
 const db = getDb(env.DB);
 
+const admin = { id: 1, role: 'Admin', clientId: null };
 const pm = { id: 2, role: 'PM', clientId: null };
 const otherPm = { id: 7, role: 'PM', clientId: null };
 const dev = { id: 3, role: 'Developer', clientId: null };
@@ -26,6 +36,7 @@ beforeEach(async () => {
 		{ id: 2, name: 'Client Two' }
 	]);
 	await db.insert(user).values([
+		{ id: 1, name: 'Admin', email: 'admin@x.com', passwordHash: 'secret', role: 'Admin' },
 		{ id: 2, name: 'PM', email: 'p@x.com', passwordHash: 'x', role: 'PM' },
 		{ id: 3, name: 'Dev', email: 'd@x.com', passwordHash: 'x', role: 'Developer' },
 		{ id: 4, name: 'C1', email: 'c1@x.com', passwordHash: 'x', role: 'Client', clientId: 1 },
@@ -43,6 +54,71 @@ beforeEach(async () => {
 });
 
 describe('proyek dan anggota (database)', () => {
+	it('daftar klien dan pengguna: tanpa sesi ditolak 401', async () => {
+		expect((await listClients(db, null)).status).toBe(401);
+		expect((await listUsers(db, null)).status).toBe(401);
+		expect((await listProjectMembers(db, null, 1)).status).toBe(401);
+	});
+
+	it('Developer dan Client tidak boleh melihat daftar klien atau pengguna (403)', async () => {
+		expect((await listClients(db, dev)).status).toBe(403);
+		expect((await listUsers(db, dev)).status).toBe(403);
+		expect((await listClients(db, client1)).status).toBe(403);
+		expect((await listUsers(db, client1)).status).toBe(403);
+	});
+
+	it('Admin dapat melihat semua klien dan pengguna tanpa passwordHash', async () => {
+		const clients = await listClients(db, admin);
+		const users = await listUsers(db, admin);
+
+		expect(clients.status).toBe(200);
+		expect(clients.body).toEqual([
+			{ id: 1, name: 'Client One' },
+			{ id: 2, name: 'Client Two' }
+		]);
+		expect(users.status).toBe(200);
+		expect(users.body).toEqual([
+			{ id: 2, name: 'PM', role: 'PM' },
+			{ id: 3, name: 'Dev', role: 'Developer' },
+			{ id: 6, name: 'Other Dev', role: 'Developer' },
+			{ id: 7, name: 'Other PM', role: 'PM' }
+		]);
+		expect(JSON.stringify(users.body)).not.toContain('passwordHash');
+		expect(JSON.stringify(users.body)).not.toContain('secret');
+		expect(JSON.stringify(users.body)).not.toContain('Client');
+	});
+
+	it('Admin dan PM anggota dapat melihat anggota proyek (200)', async () => {
+		const adminResult = await listProjectMembers(db, admin, 1);
+		const pmResult = await listProjectMembers(db, pm, 1);
+
+		expect(adminResult.status).toBe(200);
+		expect(pmResult.status).toBe(200);
+		expect(pmResult.body).toEqual([
+			{
+				id: 2,
+				name: 'PM',
+				role: 'PM',
+				joinedAt: '2026-12-01'
+			},
+			{
+				id: 3,
+				name: 'Dev',
+				role: 'Developer',
+				joinedAt: '2026-12-01'
+			}
+		]);
+		expect(JSON.stringify(pmResult.body)).not.toContain('passwordHash');
+	});
+
+	it('akses proyek diperiksa sebelum role pada daftar anggota', async () => {
+		expect((await listProjectMembers(db, otherPm, 1)).status).toBe(404);
+		expect((await listProjectMembers(db, client2, 1)).status).toBe(404);
+		expect((await listProjectMembers(db, dev, 1)).status).toBe(403);
+		expect((await listProjectMembers(db, client1, 1)).status).toBe(403);
+		expect((await listProjectMembers(db, admin, 99)).status).toBe(404);
+	});
+
 	it('validasi tanggal menolak tanggal yang tidak ada dan menerima tanggal sah', () => {
 		expect(isValidDate('2026-02-30')).toBe(false);
 		expect(isValidDate('2026-02-31')).toBe(false);

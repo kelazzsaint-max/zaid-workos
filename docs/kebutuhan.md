@@ -11,6 +11,9 @@
 | Lihat proyek dan task | Semua | Proyek yang diikuti | Proyek yang diikuti | Proyek miliknya |
 
 | Tambah anggota proyek | Ya | Proyek yang diikuti | Tidak | Tidak |
+| Lihat daftar klien | Ya | Ya | Tidak | Tidak |
+| Lihat daftar pengguna PM/Developer | Ya | Ya | Tidak | Tidak |
+| Lihat anggota proyek | Semua | Proyek yang diikuti | Tidak | Tidak |
 
 | Buat milestone | Ya | Proyek yang diikuti | Tidak | Tidak |
 
