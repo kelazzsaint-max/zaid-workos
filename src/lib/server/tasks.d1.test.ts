@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
@@ -85,6 +86,19 @@ beforeEach(async () => {
 });
 
 describe('daftar dan detail task (database, tantangan A1)', () => {
+	it('task membawa nama assignee tanpa membuka data proyek lain', async () => {
+		await db.update(task).set({ assigneeId: 3 }).where(eq(task.id, 1));
+
+		const adminTasks = await listTasks(db, admin);
+		const devTasks = await listTasks(db, dev);
+		const clientTasks = await listTasks(db, client1);
+
+		expect(adminTasks.find((item) => item.id === 1)?.assigneeName).toBe('Dev');
+		expect(devTasks.find((item) => item.id === 1)?.assigneeName).toBe('Dev');
+		expect(clientTasks.find((item) => item.id === 1)?.assigneeName).toBe('Dev');
+		expect(clientTasks.every((item) => item.projectId !== 2)).toBe(true);
+	});
+
 	it('Admin melihat semua task', async () => {
 		expect((await listTasks(db, admin)).length).toBe(3);
 	});

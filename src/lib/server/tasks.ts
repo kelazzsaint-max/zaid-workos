@@ -1,6 +1,13 @@
 import { asc, eq, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
-import { activityLog, approval, project, projectMember, task } from './db/schema.ts';
+import {
+	activityLog,
+	approval,
+	project,
+	projectMember,
+	task,
+	user as tabelUser
+} from './db/schema.ts';
 import { hasAccess } from './access.ts';
 
 type Db = ReturnType<typeof getDb>;
@@ -34,7 +41,24 @@ export async function listTasks(db: Db, user: AppUser) {
 	const ids = await allowedProjectIds(db, user);
 	if (ids.length === 0) return [];
 
-	return db.select().from(task).where(inArray(task.projectId, ids)).orderBy(asc(task.id));
+	return db
+		.select({
+			id: task.id,
+			projectId: task.projectId,
+			milestoneId: task.milestoneId,
+			title: task.title,
+			description: task.description,
+			status: task.status,
+			priority: task.priority,
+			assigneeId: task.assigneeId,
+			assigneeName: tabelUser.name,
+			dueDate: task.dueDate,
+			version: task.version
+		})
+		.from(task)
+		.leftJoin(tabelUser, eq(task.assigneeId, tabelUser.id))
+		.where(inArray(task.projectId, ids))
+		.orderBy(asc(task.id));
 }
 
 // Satu task, atau null kalau tidak ada atau bukan hak pengguna (endpoint menjawab 404 untuk keduanya).

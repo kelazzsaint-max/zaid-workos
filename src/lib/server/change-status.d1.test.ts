@@ -82,6 +82,17 @@ describe('ubah status task (database, tantangan A2 dan A3)', () => {
 		expect((await projectLog(db, 1)).length).toBe(0);
 	});
 
+	it('version basi menghasilkan 409 meskipun status terbaru sudah Approved', async () => {
+		await db.update(task).set({ status: 'Approved', version: 2 }).where(eq(task.id, 1));
+
+		const result = await changeStatus(env.DB, dev, 1, 'In Progress', 1);
+
+		expect(result.status).toBe(409);
+		expect(result.body).toEqual({ message: 'Data has changed, please reload' });
+		expect((await fetchTask(1)).status).toBe('Approved');
+		expect((await fetchTask(1)).version).toBe(2);
+	});
+
 	it('Client dari klien lain mendapat 404', async () => {
 		expect((await changeStatus(env.DB, client2, 1, 'In Progress', 1)).status).toBe(404);
 	});

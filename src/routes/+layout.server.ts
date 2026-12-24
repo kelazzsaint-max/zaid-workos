@@ -12,6 +12,7 @@ export const load: LayoutServerLoad = (event: LayoutServerLoadEvent) => {
 
 	return {
 		user: {
+			id: locals.user.id,
 			name: locals.user.name,
 			role: locals.user.role
 		}

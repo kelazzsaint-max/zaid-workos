@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
+	import { resolve } from '$app/paths';
 
 	type Project = {
 		id: number;
@@ -292,39 +293,41 @@
 	{:else}
 		<div class="project-grid">
 			{#each projects as project (project.id)}
-				<article class="project-card">
-					<h2>{project.name}</h2>
-					<dl>
-						<div>
-							<dt>Client</dt>
-							<dd>{project.clientName}</dd>
+				<a class="project-card-link" href={resolve('/projects/[id]', { id: String(project.id) })}>
+					<article class="project-card">
+						<h2>{project.name}</h2>
+						<dl>
+							<div>
+								<dt>Client</dt>
+								<dd>{project.clientName}</dd>
+							</div>
+							<div>
+								<dt>Deadline</dt>
+								<dd>{project.deadline}</dd>
+							</div>
+						</dl>
+						<div class="progress-row">
+							<span>
+								{projectProgress(project.id)?.approvedCount ?? 0} /
+								{projectProgress(project.id)?.taskCount ?? 0} Approved
+							</span>
+							<span>{projectProgress(project.id)?.percentComplete ?? 0}%</span>
 						</div>
-						<div>
-							<dt>Deadline</dt>
-							<dd>{project.deadline}</dd>
-						</div>
-					</dl>
-					<div class="progress-row">
-						<span>
-							{projectProgress(project.id)?.approvedCount ?? 0} /
-							{projectProgress(project.id)?.taskCount ?? 0} Approved
-						</span>
-						<span>{projectProgress(project.id)?.percentComplete ?? 0}%</span>
-					</div>
-					<div
-						class="progress-track"
-						role="progressbar"
-						aria-label={`${project.name} progress`}
-						aria-valuemin="0"
-						aria-valuemax="100"
-						aria-valuenow={projectProgress(project.id)?.percentComplete ?? 0}
-					>
 						<div
-							class="progress-fill"
-							style={`width: ${projectProgress(project.id)?.percentComplete ?? 0}%`}
-						></div>
-					</div>
-				</article>
+							class="progress-track"
+							role="progressbar"
+							aria-label={`${project.name} progress`}
+							aria-valuemin="0"
+							aria-valuemax="100"
+							aria-valuenow={projectProgress(project.id)?.percentComplete ?? 0}
+						>
+							<div
+								class="progress-fill"
+								style={`width: ${projectProgress(project.id)?.percentComplete ?? 0}%`}
+							></div>
+						</div>
+					</article>
+				</a>
 			{/each}
 		</div>
 	{/if}
@@ -439,6 +442,11 @@
 
 	.project-card {
 		padding: var(--space-3);
+	}
+
+	.project-card-link {
+		color: inherit;
+		text-decoration: none;
 	}
 
 	dl {

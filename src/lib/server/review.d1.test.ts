@@ -116,6 +116,17 @@ describe('review klien (database)', () => {
 		expect((await decisionsOf(2)).length).toBe(0);
 	});
 
+	it('keputusan dengan version basi menghasilkan 409 meskipun status terbaru sudah Approved', async () => {
+		await db.update(task).set({ status: 'Approved', version: 2 }).where(eq(task.id, 2));
+
+		const result = await decide(env.DB, client1, 2, 'Revision', 1, 'Needs improvement');
+
+		expect(result.status).toBe(409);
+		expect(result.body).toEqual({ message: 'Data has changed, please reload' });
+		expect((await fetchTask(2)).status).toBe('Approved');
+		expect((await decisionsOf(2)).length).toBe(0);
+	});
+
 	it('dua keputusan bersamaan dengan version sama: hanya satu yang berhasil', async () => {
 		const result = await Promise.all([
 			decide(env.DB, client1, 2, 'Approved', 1, null),

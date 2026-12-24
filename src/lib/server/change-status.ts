@@ -23,6 +23,10 @@ export async function changeStatus(
 		return { status: 400, body: { message: 'version is required' } };
 	}
 
+	if (version !== t.version) {
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
+	}
+
 	if (!canTransition(t.status, toStatus)) {
 		return { status: 422, body: { message: 'Invalid status transition' } };
 	}
@@ -32,10 +36,6 @@ export async function changeStatus(
 		(user.role === 'Developer' && t.assigneeId !== user.id)
 	) {
 		return { status: 403, body: { message: 'Not allowed to make this transition' } };
-	}
-
-	if (version !== t.version) {
-		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const now = new Date().toISOString();

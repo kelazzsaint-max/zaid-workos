@@ -45,7 +45,7 @@
 
 | Method | Alamat                          | Siapa                     | Body / keterangan                                                                     |
 | ------ | ------------------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
-| GET    | /api/tasks                      | Semua role                | Hanya task dari proyek yang menjadi haknya                                            |
+| GET    | /api/tasks                      | Semua role                | Hanya task dari proyek yang menjadi haknya, beserta `assigneeName`                    |
 | POST   | /api/projects/:id/tasks         | Admin, PM anggota         | `title`; opsional `description`, `priority`, `dueDate`, `assigneeId`, `milestoneId`   |
 | GET    | /api/tasks/:id                  | Yang berhak               | Detail task                                                                           |
 | PATCH  | /api/tasks/:id                  | Admin, PM anggota         | `version` dan kolom yang diubah. Status tidak bisa diubah di sini. Task Approved: 422 |

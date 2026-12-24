@@ -27,6 +27,10 @@ export async function decide(
 		return { status: 400, body: { message: 'version is required' } };
 	}
 
+	if (version !== t.version) {
+		return { status: 409, body: { message: 'Data has changed, please reload' } };
+	}
+
 	if (t.status !== 'In Review') {
 		return { status: 422, body: { message: 'Only tasks in review can be decided' } };
 	}
@@ -34,10 +38,6 @@ export async function decide(
 	const reasonText = reason?.trim() ?? '';
 	if (decision === 'Revision' && reasonText === '') {
 		return { status: 422, body: { message: 'A revision reason is required' } };
-	}
-
-	if (version !== t.version) {
-		return { status: 409, body: { message: 'Data has changed, please reload' } };
 	}
 
 	const now = new Date().toISOString();
