@@ -9,7 +9,17 @@ type AppUser = { id: number; role: string; clientId: number | null };
 
 // Memeriksa teks tanggal berformat YYYY-MM-DD yang benar-benar ada di kalender.
 export function isValidDate(text: string): boolean {
-	return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));
+	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+	if (!match) return false;
+
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	const day = Number(match[3]);
+	const date = new Date(Date.UTC(year, month - 1, day));
+
+	return (
+		date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+	);
 }
 
 // Daftar proyek yang boleh dilihat pengguna.

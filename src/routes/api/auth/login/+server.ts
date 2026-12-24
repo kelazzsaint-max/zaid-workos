@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { signIn } from '#lib/server/auth.ts';
-import { createSession } from '#lib/server/session.ts';
+import { createSession, SESSION_TTL_MS } from '#lib/server/session.ts';
 
 // POST /api/auth/login: memeriksa email dan password, membuat sesi, dan menitipkan cookie sesi.
 export const POST: RequestHandler = async ({ request, cookies }) => {
@@ -21,7 +21,12 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
 	}
 
 	const token = await createSession(db, account.id);
-	cookies.set('session', token, { path: '/', httpOnly: true, sameSite: 'lax' });
+	cookies.set('session', token, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		maxAge: SESSION_TTL_MS / 1000
+	});
 
 	return json(account);
 };

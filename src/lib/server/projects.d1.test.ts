@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, client, project, projectMember, user } from './db/schema.ts';
 import { projectLog } from './tasks.ts';
-import { getProject, createProject, listProjects, addMember } from './projects.ts';
+import { getProject, createProject, listProjects, addMember, isValidDate } from './projects.ts';
 
 const db = getDb(env.DB);
 
@@ -43,6 +43,14 @@ beforeEach(async () => {
 });
 
 describe('proyek dan anggota (database)', () => {
+	it('validasi tanggal menolak tanggal yang tidak ada dan menerima tanggal sah', () => {
+		expect(isValidDate('2026-02-30')).toBe(false);
+		expect(isValidDate('2026-02-31')).toBe(false);
+		expect(isValidDate('2026-13-01')).toBe(false);
+		expect(isValidDate('2026-12-31')).toBe(true);
+		expect(isValidDate('2028-02-29')).toBe(true);
+	});
+
 	it('PM membuat proyek: tersimpan, PM jadi anggota, dan log tercatat', async () => {
 		const result = await createProject(env.DB, pm, {
 			name: 'New Project',

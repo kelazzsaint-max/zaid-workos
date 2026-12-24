@@ -4,7 +4,7 @@ import { session, user } from './db/schema.ts';
 
 type Db = ReturnType<typeof getDb>;
 
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Membuat sesi login baru di database dan mengembalikan kode acaknya untuk disimpan di cookie.
 export async function createSession(db: Db, userId: number): Promise<string> {
