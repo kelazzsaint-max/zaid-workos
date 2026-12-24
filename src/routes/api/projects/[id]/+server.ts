@@ -1,10 +1,11 @@
 import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { getProject } from '#lib/server/projects.ts';
 
 // GET /api/projects/:id: detail satu proyek.
-export async function GET({ params, locals }) {
+export const GET: RequestHandler = async ({ params, locals }) => {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
@@ -15,4 +16,4 @@ export async function GET({ params, locals }) {
 	}
 
 	return json(p);
-}
+};

@@ -9,4 +9,5 @@ bun.lockb
 /static/
 /drizzle/
 /.kilo/
+/.github/modernize/
 /worker-configuration.d.ts

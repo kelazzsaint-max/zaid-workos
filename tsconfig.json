@@ -2,10 +2,18 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
-		"types": ["$app/types", "node", "./worker-configuration.d.ts"]
+		"types": [
+			"$app/types",
+			"node",
+			"./worker-configuration.d.ts",
+			"@cloudflare/vitest-plugin/types"
+		]
 	},
 	"include": [
 		"src",
+		"scripts",
+		"test",
+		"vitest.d1.config.ts",
 		"vite.config.ts",
 		"prettier.config.js",
 		"eslint.config.js",

@@ -1,9 +1,10 @@
 import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { decide } from '#lib/server/review.ts';
 
 // POST /api/tasks/:id/approve: klien menyetujui task yang sedang In Review.
-export async function POST({ params, request, locals }) {
+export const POST: RequestHandler = async ({ params, request, locals }) => {
 	if (!locals.user) {
 		return json({ message: 'Not logged in' }, { status: 401 });
 	}
@@ -19,4 +20,4 @@ export async function POST({ params, request, locals }) {
 	);
 
 	return json(result.body, { status: result.status });
-}
+};

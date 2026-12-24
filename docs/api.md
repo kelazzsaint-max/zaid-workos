@@ -7,51 +7,51 @@
 - Data yang bukan hak pengguna dijawab `404`, sama seperti data yang tidak ada.
 - Pesan error berbentuk `{ "message": "..." }`.
 
-| Kode | Arti |
-| --- | --- |
-| 200 / 201 | Berhasil / data baru dibuat |
-| 400 | Isian kurang atau bentuknya salah |
-| 401 | Belum login, atau email/password salah |
-| 403 | Role tidak diizinkan |
-| 404 | Tidak ditemukan atau bukan hak pengguna |
-| 409 | Data sudah diubah orang lain, atau data sudah ada |
-| 422 | Melanggar aturan bisnis |
-| 500 | Gagal menyimpan |
+| Kode      | Arti                                              |
+| --------- | ------------------------------------------------- |
+| 200 / 201 | Berhasil / data baru dibuat                       |
+| 400       | Isian kurang atau bentuknya salah                 |
+| 401       | Belum login, atau email/password salah            |
+| 403       | Role tidak diizinkan                              |
+| 404       | Tidak ditemukan atau bukan hak pengguna           |
+| 409       | Data sudah diubah orang lain, atau data sudah ada |
+| 422       | Melanggar aturan bisnis                           |
+| 500       | Gagal menyimpan                                   |
 
 ## Autentikasi
 
-| Method | Alamat | Body | Keterangan |
-| --- | --- | --- | --- |
-| POST | /api/auth/login | `email`, `password` | Membuat sesi (berlaku 7 hari) |
-| POST | /api/auth/logout | - | Menghapus sesi |
-| GET | /api/auth/me | - | `id`, `name`, `role` pengguna |
+| Method | Alamat           | Body                | Keterangan                    |
+| ------ | ---------------- | ------------------- | ----------------------------- |
+| POST   | /api/auth/login  | `email`, `password` | Membuat sesi (berlaku 7 hari) |
+| POST   | /api/auth/logout | -                   | Menghapus sesi                |
+| GET    | /api/auth/me     | -                   | `id`, `name`, `role` pengguna |
 
 ## Proyek
 
-| Method | Alamat | Siapa | Body / keterangan |
-| --- | --- | --- | --- |
-| GET | /api/projects | Semua role | Hanya proyek yang menjadi haknya |
-| POST | /api/projects | Admin, PM | `name`, `clientId`, `deadline` (YYYY-MM-DD). PM pembuat otomatis menjadi anggota |
-| GET | /api/projects/:id | Yang berhak | Detail proyek |
-| POST | /api/projects/:id/members | Admin, PM anggota | `userId` (PM atau Developer). Sudah menjadi anggota: 409 |
-| GET | /api/projects/:id/milestones | Yang berhak | Milestone beserta `taskCount` dan `approvedCount` |
-| POST | /api/projects/:id/milestones | Admin, PM anggota | `title`, `dueDate` (opsional) |
-| GET | /api/projects/:id/activity | Admin, PM anggota | Riwayat aktivitas proyek |
+| Method | Alamat                       | Siapa             | Body / keterangan                                                                |
+| ------ | ---------------------------- | ----------------- | -------------------------------------------------------------------------------- |
+| GET    | /api/projects                | Semua role        | Hanya proyek yang menjadi haknya                                                 |
+| POST   | /api/projects                | Admin, PM         | `name`, `clientId`, `deadline` (YYYY-MM-DD). PM pembuat otomatis menjadi anggota |
+| GET    | /api/projects/:id            | Yang berhak       | Detail proyek                                                                    |
+| POST   | /api/projects/:id/members    | Admin, PM anggota | `userId` (PM atau Developer). Sudah menjadi anggota: 409                         |
+| GET    | /api/projects/:id/milestones | Yang berhak       | Milestone beserta `taskCount` dan `approvedCount`                                |
+| POST   | /api/projects/:id/milestones | Admin, PM anggota | `title`, `dueDate` (opsional)                                                    |
+| GET    | /api/projects/:id/activity   | Admin, PM anggota | Riwayat aktivitas proyek                                                         |
 
 ## Task
 
-| Method | Alamat | Siapa | Body / keterangan |
-| --- | --- | --- | --- |
-| GET | /api/tasks | Semua role | Hanya task dari proyek yang menjadi haknya |
-| POST | /api/projects/:id/tasks | Admin, PM anggota | `title`; opsional `description`, `priority`, `dueDate`, `assigneeId`, `milestoneId` |
-| GET | /api/tasks/:id | Yang berhak | Detail task |
-| PATCH | /api/tasks/:id | Admin, PM anggota | `version` dan kolom yang diubah. Status tidak bisa diubah di sini. Task Approved: 422 |
-| PATCH | /api/tasks/:id/status | Developer yang ditugaskan | `toStatus`, `version` |
-| POST | /api/tasks/:id/approve | Client pemilik proyek | `version`. Task harus In Review |
-| POST | /api/tasks/:id/request-revision | Client pemilik proyek | `version`, `reason` (wajib). Task harus In Review |
-| GET | /api/tasks/:id/approvals | Yang berhak | Riwayat keputusan klien |
-| GET | /api/tasks/:id/comments | Yang berhak | Daftar komentar |
-| POST | /api/tasks/:id/comments | Yang berhak | `body` (maksimal 2000 karakter) |
+| Method | Alamat                          | Siapa                     | Body / keterangan                                                                     |
+| ------ | ------------------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | /api/tasks                      | Semua role                | Hanya task dari proyek yang menjadi haknya                                            |
+| POST   | /api/projects/:id/tasks         | Admin, PM anggota         | `title`; opsional `description`, `priority`, `dueDate`, `assigneeId`, `milestoneId`   |
+| GET    | /api/tasks/:id                  | Yang berhak               | Detail task                                                                           |
+| PATCH  | /api/tasks/:id                  | Admin, PM anggota         | `version` dan kolom yang diubah. Status tidak bisa diubah di sini. Task Approved: 422 |
+| PATCH  | /api/tasks/:id/status           | Developer yang ditugaskan | `toStatus`, `version`                                                                 |
+| POST   | /api/tasks/:id/approve          | Client pemilik proyek     | `version`. Task harus In Review                                                       |
+| POST   | /api/tasks/:id/request-revision | Client pemilik proyek     | `version`, `reason` (wajib). Task harus In Review                                     |
+| GET    | /api/tasks/:id/approvals        | Yang berhak               | Riwayat keputusan klien                                                               |
+| GET    | /api/tasks/:id/comments         | Yang berhak               | Daftar komentar                                                                       |
+| POST   | /api/tasks/:id/comments         | Yang berhak               | `body` (maksimal 2000 karakter)                                                       |
 
 Nilai `priority`: `Low`, `Medium`, `High`. Assignee harus Developer yang menjadi anggota proyek.
 
@@ -59,11 +59,11 @@ Perpindahan lewat `/status`: To Do → In Progress → In Review, dan Revision �
 
 ## Notifikasi dan Dashboard
 
-| Method | Alamat | Keterangan |
-| --- | --- | --- |
-| GET | /api/notifications | Notifikasi milik sendiri, terbaru di atas |
-| PATCH | /api/notifications/:id/read | Tandai sudah dibaca. Milik orang lain: 404 |
-| GET | /api/dashboard | `projects` (progres), `lateTasks`, `activeTasks` sesuai hak pengguna |
+| Method | Alamat                      | Keterangan                                                           |
+| ------ | --------------------------- | -------------------------------------------------------------------- |
+| GET    | /api/notifications          | Notifikasi milik sendiri, terbaru di atas                            |
+| PATCH  | /api/notifications/:id/read | Tandai sudah dibaca. Milik orang lain: 404                           |
+| GET    | /api/dashboard              | `projects` (progres), `lateTasks`, `activeTasks` sesuai hak pengguna |
 
 ## Contoh
 

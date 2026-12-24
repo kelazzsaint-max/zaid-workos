@@ -2,6 +2,7 @@ node_modules
 
 # Editor and tool state
 .kilo/
+.github/modernize/
 
 # Output
 .output

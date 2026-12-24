@@ -1,10 +1,6 @@
 \# Kebutuhan Sistem
 
-
-
 \## Matriks Role dan Aksi
-
-
 
 | Aksi | Admin | PM | Developer | Client |
 
@@ -28,11 +24,7 @@
 
 | Lihat riwayat aktivitas | Semua | Proyek yang diikuti | Tidak | Tidak |
 
-
-
 \## Alur Status Task
-
-
 
 | Dari | Ke | Siapa yang boleh | Syarat |
 
@@ -48,15 +40,10 @@
 
 | Revision | In Progress | Developer yang ditugaskan | - |
 
-
-
 \## Aturan Penting
-
-
 
 \- Semua perpindahan di luar tabel di atas ditolak oleh server.
 
 \- Contoh yang ditolak: To Do langsung ke Approved, dan Approved kembali ke In Progress.
 
 \- Approved adalah status akhir. Task-nya tidak bisa diubah atau dibuka kembali. Kalau ada kesalahan, buat task baru supaya riwayat keputusan klien tetap utuh.
-

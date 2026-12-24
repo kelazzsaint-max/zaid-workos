@@ -1,11 +1,12 @@
 import { json } from '@sveltejs/kit';
+import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { signIn } from '#lib/server/auth.ts';
 import { createSession } from '#lib/server/session.ts';
 
 // POST /api/auth/login: memeriksa email dan password, membuat sesi, dan menitipkan cookie sesi.
-export async function POST({ request, cookies }) {
+export const POST: RequestHandler = async ({ request, cookies }) => {
 	const body = (await request.json().catch(() => ({}))) as { email?: unknown; password?: unknown };
 
 	if (typeof body.email !== 'string' || typeof body.password !== 'string') {
@@ -23,4 +24,4 @@ export async function POST({ request, cookies }) {
 	cookies.set('session', token, { path: '/', httpOnly: true, sameSite: 'lax' });
 
 	return json(account);
-}
+};
