@@ -1,5 +1,8 @@
 node_modules
 
+# Editor and tool state
+.kilo/
+
 # Output
 .output
 .vercel
