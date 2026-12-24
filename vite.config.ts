@@ -3,6 +3,12 @@ import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+	// Jangan optimalkan SvelteKit di mode dev, supaya redirect tetap dikenali.
+	ssr: {
+		optimizeDeps: {
+			exclude: ['@sveltejs/kit']
+		}
+	},
 	plugins: [
 		sveltekit({
 			compilerOptions: {
