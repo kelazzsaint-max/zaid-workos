@@ -1,9 +1,10 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
 import {
 	activityLog,
 	approval,
 	client,
+	milestone,
 	project,
 	projectMember,
 	task,
@@ -112,6 +113,106 @@ export async function readLog(db: Db, user: AppUser, projectId: number) {
 		return { status: 403, body: { message: 'Role is not allowed to view the audit log' } };
 	}
 	return { status: 200, body: await projectLog(db, projectId) };
+}
+
+type HumanActivityValue = Record<string, string | null>;
+type TaskActivityRow = {
+	id: number;
+	actorName: string;
+	action: string;
+	before: HumanActivityValue | string | null;
+	after: HumanActivityValue | string | null;
+	createdAt: string;
+};
+type TaskActivityResult =
+	| { status: 401; body: { message: string } }
+	| { status: 404; body: { message: string } }
+	| { status: 403; body: { message: string } }
+	| { status: 200; body: TaskActivityRow[] };
+
+function parseActivityValue(value: string | null): string | Record<string, unknown> | null {
+	if (value === null) return null;
+	try {
+		return JSON.parse(value) as Record<string, unknown>;
+	} catch {
+		return value;
+	}
+}
+
+// Membaca riwayat hanya untuk satu task dan mengubah ID assignee/milestone menjadi nama untuk UI.
+export async function readTaskActivity(
+	db: Db,
+	user: AppUser | null,
+	taskId: number
+): Promise<TaskActivityResult> {
+	if (!user) return { status: 401, body: { message: 'Not logged in' } };
+
+	const taskDetail = await getTask(db, user, taskId);
+	if (!taskDetail) return { status: 404, body: { message: 'Task not found' } };
+
+	if (user.role !== 'Admin' && user.role !== 'PM') {
+		return { status: 403, body: { message: 'Role is not allowed to view task activity' } };
+	}
+
+	const rows = await db
+		.select({
+			id: activityLog.id,
+			actorName: tabelUser.name,
+			action: activityLog.action,
+			before: activityLog.before,
+			after: activityLog.after,
+			createdAt: activityLog.createdAt
+		})
+		.from(activityLog)
+		.innerJoin(tabelUser, eq(activityLog.actorId, tabelUser.id))
+		.where(and(eq(activityLog.entityType, 'Task'), eq(activityLog.entityId, taskId)))
+		.orderBy(asc(activityLog.id));
+
+	const users = await db.select({ id: tabelUser.id, name: tabelUser.name }).from(tabelUser);
+	const milestones = await db
+		.select({ id: milestone.id, title: milestone.title })
+		.from(milestone)
+		.where(eq(milestone.projectId, taskDetail.projectId));
+	const userNames = new Map(users.map((item) => [item.id, item.name]));
+	const milestoneNames = new Map(milestones.map((item) => [item.id, item.title]));
+
+	function humanizeValue(
+		value: string | Record<string, unknown> | null
+	): HumanActivityValue | string | null {
+		if (typeof value === 'string' || value === null) return value;
+
+		const result: HumanActivityValue = {};
+		for (const [key, raw] of Object.entries(value)) {
+			if (raw === null) {
+				result[key] =
+					key === 'assigneeId' ? 'Unassigned' : key === 'milestoneId' ? 'No milestone' : null;
+				continue;
+			}
+
+			if (key === 'assigneeId' && typeof raw === 'number') {
+				result[key] = userNames.get(raw) ?? `Developer ${raw}`;
+			} else if (key === 'milestoneId' && typeof raw === 'number') {
+				result[key] = milestoneNames.get(raw) ?? `Milestone ${raw}`;
+			} else if (typeof raw === 'string' || typeof raw === 'number') {
+				result[key] = String(raw);
+			} else {
+				result[key] = JSON.stringify(raw);
+			}
+		}
+		return result;
+	}
+
+	return {
+		status: 200,
+		body: rows.map((row) => ({
+			id: row.id,
+			actorName: row.actorName,
+			action: row.action,
+			before: humanizeValue(parseActivityValue(row.before)),
+			after: humanizeValue(parseActivityValue(row.after)),
+			createdAt: row.createdAt
+		}))
+	};
 }
 
 // Riwayat keputusan klien (approve atau revisi) untuk satu task, atau null kalau tidak berhak.

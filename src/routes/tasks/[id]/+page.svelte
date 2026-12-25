@@ -23,6 +23,31 @@
 		createdAt: string;
 	};
 
+	type ActivityItem = {
+		id: number;
+		actorName: string;
+		action: string;
+		before: string | Record<string, string | null> | null;
+		after: string | Record<string, string | null> | null;
+		createdAt: string;
+	};
+
+	type MemberItem = {
+		id: number;
+		name: string;
+		role: string;
+		joinedAt: string;
+	};
+
+	type MilestoneItem = {
+		id: number;
+		projectId: number;
+		title: string;
+		dueDate: string | null;
+		taskCount: number;
+		approvedCount: number;
+	};
+
 	type TaskDetail = {
 		id: number;
 		projectId: number;
@@ -45,18 +70,33 @@
 	const initialTask = untrack(() => data.task);
 	const initialComments = untrack(() => data.comments);
 	const initialApprovals = untrack(() => data.approvals);
+	const initialActivity = untrack(() => data.activity);
 
 	let task = $state<TaskDetail>(initialTask);
 	let comments = $state<CommentItem[]>(initialComments);
 	let approvals = $state<ApprovalItem[]>(initialApprovals);
+	let activities = $state<ActivityItem[]>(initialActivity);
+	let members = $state<MemberItem[]>([]);
+	let milestones = $state<MilestoneItem[]>([]);
 	let commentBody = $state('');
 	let revisionReason = $state('');
 	let showRevisionForm = $state(false);
 	let isSending = $state(false);
 	let errorMessage = $state('');
+	let showEditForm = $state(false);
+	let editSending = $state(false);
+	let editError = $state('');
+	let editTitle = $state('');
+	let editDescription = $state('');
+	let editPriority = $state('Medium');
+	let editDueDate = $state('');
+	let editAssigneeId = $state<number | null>(null);
+	let editMilestoneId = $state<number | null>(null);
 
 	const isClient = $derived(data.user?.role === 'Client');
+	const canManage = $derived(data.user?.role === 'Admin' || data.user?.role === 'PM');
 	const canDecide = $derived(isClient && task.status === 'In Review');
+	const canEdit = $derived(canManage && task.status !== 'Approved');
 
 	function formatJakarta(value: string): string {
 		const date = new Date(value);
@@ -66,6 +106,25 @@
 			dateStyle: 'medium',
 			timeStyle: 'short'
 		}).format(date);
+	}
+
+	function formatActivityValue(value: string | Record<string, string | null> | null): string {
+		if (value === null) return 'None';
+		if (typeof value === 'string') return value;
+
+		const labels: Record<string, string> = {
+			title: 'Title',
+			description: 'Description',
+			priority: 'Priority',
+			dueDate: 'Due date',
+			assigneeId: 'Assignee',
+			milestoneId: 'Milestone',
+			status: 'Status'
+		};
+
+		return Object.entries(value)
+			.map(([key, item]) => `${labels[key] ?? key}: ${item ?? 'None'}`)
+			.join(' | ');
 	}
 
 	async function readJson(response: Response): Promise<{ message?: unknown }> {
@@ -143,13 +202,78 @@
 		);
 	}
 
+	function isActivityList(value: unknown): value is ActivityItem[] {
+		return (
+			Array.isArray(value) &&
+			value.every(
+				(item: unknown) =>
+					typeof item === 'object' &&
+					item !== null &&
+					'id' in item &&
+					'actorName' in item &&
+					'action' in item &&
+					'before' in item &&
+					'after' in item &&
+					'createdAt' in item &&
+					typeof item.id === 'number' &&
+					typeof item.actorName === 'string' &&
+					typeof item.action === 'string' &&
+					typeof item.createdAt === 'string'
+			)
+		);
+	}
+
+	function isMemberList(value: unknown): value is MemberItem[] {
+		return (
+			Array.isArray(value) &&
+			value.every(
+				(item: unknown) =>
+					typeof item === 'object' &&
+					item !== null &&
+					'id' in item &&
+					'name' in item &&
+					'role' in item &&
+					'joinedAt' in item &&
+					typeof item.id === 'number' &&
+					typeof item.name === 'string' &&
+					typeof item.role === 'string' &&
+					typeof item.joinedAt === 'string'
+			)
+		);
+	}
+
+	function isMilestoneList(value: unknown): value is MilestoneItem[] {
+		return (
+			Array.isArray(value) &&
+			value.every(
+				(item: unknown) =>
+					typeof item === 'object' &&
+					item !== null &&
+					'id' in item &&
+					'projectId' in item &&
+					'title' in item &&
+					'dueDate' in item &&
+					'taskCount' in item &&
+					'approvedCount' in item &&
+					typeof item.id === 'number' &&
+					typeof item.projectId === 'number' &&
+					typeof item.title === 'string' &&
+					(typeof item.dueDate === 'string' || item.dueDate === null) &&
+					typeof item.taskCount === 'number' &&
+					typeof item.approvedCount === 'number'
+			)
+		);
+	}
+
 	async function refreshTaskData() {
 		try {
-			const [taskResponse, commentsResponse, approvalsResponse] = await Promise.all([
-				fetch(`/api/tasks/${task.id}`),
-				fetch(`/api/tasks/${task.id}/comments`),
-				fetch(`/api/tasks/${task.id}/approvals`)
-			]);
+			const [taskResponse, commentsResponse, approvalsResponse, activityResponse] =
+				await Promise.all([
+					fetch(`/api/tasks/${task.id}`),
+					fetch(`/api/tasks/${task.id}/comments`),
+					fetch(`/api/tasks/${task.id}/approvals`),
+					fetch(`/api/tasks/${task.id}/activity`)
+				]);
 
 			if (taskResponse.ok) {
 				const value: unknown = await taskResponse.json();
@@ -163,8 +287,101 @@
 				const value: unknown = await approvalsResponse.json();
 				if (isApprovalList(value)) approvals = value;
 			}
+			if (activityResponse.ok) {
+				const value: unknown = await activityResponse.json();
+				if (isActivityList(value)) activities = value;
+			}
+			if (canManage) {
+				const [memberResponse, milestoneResponse] = await Promise.all([
+					fetch(`/api/projects/${task.projectId}/members`),
+					fetch(`/api/projects/${task.projectId}/milestones`)
+				]);
+				if (memberResponse.ok) {
+					const value: unknown = await memberResponse.json();
+					if (isMemberList(value)) members = value;
+				}
+				if (milestoneResponse.ok) {
+					const value: unknown = await milestoneResponse.json();
+					if (isMilestoneList(value)) milestones = value;
+				}
+			}
 		} catch {
 			errorMessage = 'Unable to refresh task data';
+		}
+	}
+
+	async function openEditForm() {
+		editError = '';
+		editTitle = task.title;
+		editDescription = task.description ?? '';
+		editPriority = task.priority;
+		editDueDate = task.dueDate ?? '';
+		editAssigneeId = task.assigneeId;
+		editMilestoneId = task.milestoneId;
+		showEditForm = true;
+
+		try {
+			const [memberResponse, milestoneResponse] = await Promise.all([
+				fetch(`/api/projects/${task.projectId}/members`),
+				fetch(`/api/projects/${task.projectId}/milestones`)
+			]);
+			if (memberResponse.ok) {
+				const value: unknown = await memberResponse.json();
+				if (isMemberList(value)) members = value;
+			}
+			if (milestoneResponse.ok) {
+				const value: unknown = await milestoneResponse.json();
+				if (isMilestoneList(value)) milestones = value;
+			}
+		} catch {
+			editError = 'Unable to load edit options';
+		}
+	}
+
+	async function submitTaskEdit(event: SubmitEvent) {
+		event.preventDefault();
+		editError = '';
+
+		const changes: Record<string, unknown> = { version: task.version };
+		if (editTitle !== task.title) changes.title = editTitle;
+		if ((editDescription || '') !== (task.description ?? '')) {
+			changes.description = editDescription.trim() === '' ? null : editDescription;
+		}
+		if (editPriority !== task.priority) changes.priority = editPriority;
+		if ((editDueDate || '') !== (task.dueDate ?? '')) {
+			changes.dueDate = editDueDate || null;
+		}
+		if (editAssigneeId !== task.assigneeId) changes.assigneeId = editAssigneeId;
+		if (editMilestoneId !== task.milestoneId) changes.milestoneId = editMilestoneId;
+
+		if (Object.keys(changes).length === 1) {
+			editError = 'No changes requested';
+			return;
+		}
+
+		editSending = true;
+		try {
+			const response = await fetch(`/api/tasks/${task.id}`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(changes)
+			});
+			if (!response.ok) {
+				const result = await readJson(response);
+				if (response.status === 409) {
+					errorMessage = 'Data has changed, please refresh the page';
+					return;
+				}
+				editError = typeof result.message === 'string' ? result.message : 'Unable to update task';
+				return;
+			}
+
+			showEditForm = false;
+			await refreshTaskData();
+		} catch {
+			editError = 'Unable to connect to the server';
+		} finally {
+			editSending = false;
 		}
 	}
 
@@ -349,6 +566,108 @@
 		{/if}
 	</section>
 
+	{#if canEdit}
+		<section class="edit-card" aria-labelledby="edit-task-title">
+			<div class="edit-heading">
+				<h2 id="edit-task-title">Edit task</h2>
+				<button
+					type="button"
+					class="secondary-button"
+					onclick={() => {
+						if (showEditForm) {
+							showEditForm = false;
+						} else {
+							void openEditForm();
+						}
+					}}
+				>
+					{showEditForm ? 'Close' : 'Edit'}
+				</button>
+			</div>
+
+			{#if showEditForm}
+				{#if editError}
+					<p class="error" role="alert">{editError}</p>
+				{/if}
+				<form class="edit-form" onsubmit={submitTaskEdit}>
+					<div class="edit-grid">
+						<div class="field">
+							<label for="edit-task-title">Title</label>
+							<input id="edit-task-title" bind:value={editTitle} required />
+						</div>
+						<div class="field">
+							<label for="edit-task-description">Description</label>
+							<textarea id="edit-task-description" bind:value={editDescription}></textarea>
+						</div>
+						<div class="field">
+							<label for="edit-task-priority">Priority</label>
+							<select id="edit-task-priority" bind:value={editPriority}>
+								<option value="Low">Low</option>
+								<option value="Medium">Medium</option>
+								<option value="High">High</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="edit-task-due-date">Due date</label>
+							<input id="edit-task-due-date" type="date" bind:value={editDueDate} />
+						</div>
+						<div class="field">
+							<label for="edit-task-assignee">Assignee</label>
+							<select id="edit-task-assignee" bind:value={editAssigneeId}>
+								<option value={null}>Unassigned</option>
+								{#each members.filter((member) => member.role === 'Developer') as member (member.id)}
+									<option value={member.id}>{member.name}</option>
+								{/each}
+							</select>
+						</div>
+						<div class="field">
+							<label for="edit-task-milestone">Milestone</label>
+							<select id="edit-task-milestone" bind:value={editMilestoneId}>
+								<option value={null}>No milestone</option>
+								{#each milestones as milestone (milestone.id)}
+									<option value={milestone.id}>{milestone.title}</option>
+								{/each}
+							</select>
+						</div>
+					</div>
+					<div class="edit-actions">
+						<button type="button" class="secondary-button" onclick={() => (showEditForm = false)}>
+							Cancel
+						</button>
+						<button type="submit" class="primary-button" disabled={editSending}>
+							{editSending ? 'Saving...' : 'Save changes'}
+						</button>
+					</div>
+				</form>
+			{/if}
+		</section>
+	{/if}
+
+	{#if canManage}
+		<section class="change-history-card" aria-labelledby="change-history-title">
+			<h2 id="change-history-title">Change history</h2>
+			{#if activities.length === 0}
+				<p class="empty-text">No changes</p>
+			{:else}
+				<div class="change-history-list">
+					{#each activities as activity (activity.id)}
+						<article class="change-history-item">
+							<div class="change-history-meta">
+								<strong>{activity.actorName}</strong>
+								<span>{formatJakarta(activity.createdAt)}</span>
+							</div>
+							<p class="activity-action">{activity.action}</p>
+							<div class="activity-values">
+								<p><span>Before:</span> {formatActivityValue(activity.before)}</p>
+								<p><span>After:</span> {formatActivityValue(activity.after)}</p>
+							</div>
+						</article>
+					{/each}
+				</div>
+			{/if}
+		</section>
+	{/if}
+
 	<section class="content-grid">
 		<div class="comments-card">
 			<h2>Comments</h2>
@@ -443,7 +762,9 @@
 
 	.detail-card,
 	.comments-card,
-	.history-card {
+	.history-card,
+	.edit-card,
+	.change-history-card {
 		background: var(--color-surface);
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius);
@@ -451,7 +772,9 @@
 
 	.detail-card,
 	.comments-card,
-	.history-card {
+	.history-card,
+	.edit-card,
+	.change-history-card {
 		padding: var(--space-3);
 	}
 
@@ -484,6 +807,70 @@
 	.description p {
 		margin-bottom: 0;
 		white-space: pre-wrap;
+	}
+
+	.edit-card,
+	.change-history-card {
+		margin-bottom: var(--space-3);
+	}
+
+	.edit-heading {
+		display: flex;
+		margin-bottom: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.edit-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-2);
+	}
+
+	.field {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.edit-actions {
+		display: flex;
+		margin-top: var(--space-3);
+		justify-content: flex-end;
+		gap: var(--space-1);
+	}
+
+	.change-history-list {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.change-history-item {
+		padding: var(--space-2);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+	}
+
+	.change-history-meta {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-1);
+		color: var(--color-secondary);
+		font-size: 14px;
+	}
+
+	.activity-action {
+		color: var(--color-accent);
+		font-weight: 700;
+	}
+
+	.activity-values p {
+		margin: 4px 0 0;
+	}
+
+	.activity-values span {
+		color: var(--color-text);
+		font-weight: 600;
 	}
 
 	.decision-actions,
@@ -638,7 +1025,8 @@
 
 	@media (max-width: 800px) {
 		.task-details,
-		.content-grid {
+		.content-grid,
+		.edit-grid {
 			grid-template-columns: 1fr;
 		}
 

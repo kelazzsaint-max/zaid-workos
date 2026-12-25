@@ -3,7 +3,14 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { activityLog, approval, client, project, projectMember, task, user } from './db/schema.ts';
-import { getTask, readLog, listTasks, projectLog, decisionHistory } from './tasks.ts';
+import {
+	getTask,
+	readLog,
+	readTaskActivity,
+	listTasks,
+	projectLog,
+	decisionHistory
+} from './tasks.ts';
 
 const db = getDb(env.DB);
 
@@ -152,6 +159,61 @@ describe('daftar dan detail task (database, tantangan A1)', () => {
 		expect(own?.clientName).toBe('Client One');
 		expect(own?.assigneeName).toBe('Dev');
 		expect(other).toBeNull();
+	});
+});
+
+describe('riwayat perubahan task (database)', () => {
+	it('tanpa sesi mendapat 401', async () => {
+		expect((await readTaskActivity(db, null, 1)).status).toBe(401);
+	});
+
+	it('Developer dan Client ditolak 403', async () => {
+		expect((await readTaskActivity(db, dev, 1)).status).toBe(403);
+		expect((await readTaskActivity(db, client1, 1)).status).toBe(403);
+	});
+
+	it('task tidak boleh diakses atau tidak ada mendapat 404', async () => {
+		expect((await readTaskActivity(db, admin, 99)).status).toBe(404);
+		expect((await readTaskActivity(db, client2, 1)).status).toBe(404);
+	});
+
+	it('Admin mendapat 200 hanya untuk riwayat task yang diminta', async () => {
+		const result = await readTaskActivity(db, admin, 1);
+
+		expect(result.status).toBe(200);
+		if (result.status !== 200) throw new Error('Activity result should be 200');
+		expect(result.body).toHaveLength(1);
+		expect(result.body[0]).toMatchObject({
+			id: 1,
+			actorName: 'Dev',
+			action: 'change task status',
+			before: 'To Do',
+			after: 'In Progress'
+		});
+		expect(result.body.some((item) => item.id === 2)).toBe(false);
+		expect(result.body.some((item) => item.id === 3)).toBe(false);
+	});
+
+	it('riwayat update assignee memuat nama pengganti, bukan angka ID', async () => {
+		await db.insert(activityLog).values({
+			id: 4,
+			actorId: 2,
+			action: 'update task',
+			entityType: 'Task',
+			entityId: 1,
+			projectId: 1,
+			before: JSON.stringify({ assigneeId: 3 }),
+			after: JSON.stringify({ assigneeId: 6 }),
+			createdAt: '2026-12-05T00:00:00.000Z'
+		});
+
+		const result = await readTaskActivity(db, pm, 1);
+		if (result.status !== 200) throw new Error('Activity result should be 200');
+		const update = result.body.find((item) => item.action === 'update task');
+
+		expect(result.status).toBe(200);
+		expect(update?.before).toEqual({ assigneeId: 'Dev' });
+		expect(update?.after).toEqual({ assigneeId: 'Other Dev' });
 	});
 });
 

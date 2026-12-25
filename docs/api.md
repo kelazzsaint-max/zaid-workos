@@ -43,18 +43,19 @@
 
 ## Task
 
-| Method | Alamat                          | Siapa                     | Body / keterangan                                                                     |
-| ------ | ------------------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
-| GET    | /api/tasks                      | Semua role                | Hanya task dari proyek yang menjadi haknya, beserta `assigneeName`                    |
-| POST   | /api/projects/:id/tasks         | Admin, PM anggota         | `title`; opsional `description`, `priority`, `dueDate`, `assigneeId`, `milestoneId`   |
-| GET    | /api/tasks/:id                  | Yang berhak               | Detail task beserta `projectName`, `clientName`, dan `assigneeName`                   |
-| PATCH  | /api/tasks/:id                  | Admin, PM anggota         | `version` dan kolom yang diubah. Status tidak bisa diubah di sini. Task Approved: 422 |
-| PATCH  | /api/tasks/:id/status           | Developer yang ditugaskan | `toStatus`, `version`                                                                 |
-| POST   | /api/tasks/:id/approve          | Client pemilik proyek     | `version`. Task harus In Review                                                       |
-| POST   | /api/tasks/:id/request-revision | Client pemilik proyek     | `version`, `reason` (wajib). Task harus In Review                                     |
-| GET    | /api/tasks/:id/approvals        | Yang berhak               | Riwayat keputusan klien beserta `clientName`                                          |
-| GET    | /api/tasks/:id/comments         | Yang berhak               | Daftar komentar                                                                       |
-| POST   | /api/tasks/:id/comments         | Yang berhak               | `body` (maksimal 2000 karakter)                                                       |
+| Method | Alamat                          | Siapa                     | Body / keterangan                                                                             |
+| ------ | ------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
+| GET    | /api/tasks                      | Semua role                | Hanya task dari proyek yang menjadi haknya, beserta `assigneeName`                            |
+| POST   | /api/projects/:id/tasks         | Admin, PM anggota         | `title`; opsional `description`, `priority`, `dueDate`, `assigneeId`, `milestoneId`           |
+| GET    | /api/tasks/:id                  | Yang berhak               | Detail task beserta `projectName`, `clientName`, dan `assigneeName`                           |
+| PATCH  | /api/tasks/:id                  | Admin, PM anggota         | `version` dan kolom yang diubah. Status tidak bisa diubah di sini. Task Approved: 422         |
+| PATCH  | /api/tasks/:id/status           | Developer yang ditugaskan | `toStatus`, `version`                                                                         |
+| POST   | /api/tasks/:id/approve          | Client pemilik proyek     | `version`. Task harus In Review                                                               |
+| POST   | /api/tasks/:id/request-revision | Client pemilik proyek     | `version`, `reason` (wajib). Task harus In Review                                             |
+| GET    | /api/tasks/:id/approvals        | Yang berhak               | Riwayat keputusan klien beserta `clientName`                                                  |
+| GET    | /api/tasks/:id/comments         | Yang berhak               | Daftar komentar                                                                               |
+| POST   | /api/tasks/:id/comments         | Yang berhak               | `body` (maksimal 2000 karakter)                                                               |
+| GET    | /api/tasks/:id/activity         | Admin, PM                 | Riwayat perubahan hanya untuk task itu; nilai assignee dan milestone ditampilkan sebagai nama |
 
 Nilai `priority`: `Low`, `Medium`, `High`. Assignee harus Developer yang menjadi anggota proyek.
 

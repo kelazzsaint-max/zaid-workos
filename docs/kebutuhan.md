@@ -26,6 +26,7 @@
 | Baca dan tulis komentar | Ya | Proyek yang diikuti | Proyek yang diikuti | Proyek miliknya |
 
 | Lihat riwayat aktivitas | Semua | Proyek yang diikuti | Tidak | Tidak |
+| Ubah task dan lihat riwayat perubahan task | Ya | Ya | Tidak | Tidak |
 
 \## Alur Status Task
 
