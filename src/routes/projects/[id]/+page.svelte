@@ -29,12 +29,29 @@
 		joinedAt: string;
 	};
 
+	type AvailableUser = {
+		id: number;
+		name: string;
+		role: string;
+	};
+
+	type Milestone = {
+		id: number;
+		projectId: number;
+		title: string;
+		dueDate: string | null;
+		taskCount: number;
+		approvedCount: number;
+	};
+
 	const statuses = ['To Do', 'In Progress', 'In Review', 'Revision', 'Approved'] as const;
 
 	let { data }: PageProps = $props();
 
 	let tasks = $state<Task[]>([]);
 	let members = $state<Member[]>([]);
+	let availableUsers = $state<AvailableUser[]>([]);
+	let milestones = $state<Milestone[]>([]);
 	let progress = $state<DashboardProject | undefined>();
 	let isLoading = $state(true);
 	let hasLoaded = $state(false);
@@ -47,11 +64,59 @@
 	let taskPriority = $state('Medium');
 	let taskDueDate = $state('');
 	let assigneeId = $state<number | null>(null);
+	let milestoneId = $state<number | null>(null);
+	let selectedUserId = $state<number | null>(null);
+	let memberError = $state('');
+	let isAddingMember = $state(false);
+	let milestoneTitle = $state('');
+	let milestoneDueDate = $state('');
+	let milestoneError = $state('');
+	let isAddingMilestone = $state(false);
 
 	const canManage = $derived(data.user?.role === 'Admin' || data.user?.role === 'PM');
 
 	async function readJson(response: Response): Promise<{ message?: unknown }> {
 		return (await response.json().catch(() => ({}))) as { message?: unknown };
+	}
+
+	function isMilestoneList(value: unknown): value is Milestone[] {
+		return (
+			Array.isArray(value) &&
+			value.every(
+				(item: unknown) =>
+					typeof item === 'object' &&
+					item !== null &&
+					'id' in item &&
+					'projectId' in item &&
+					'title' in item &&
+					'dueDate' in item &&
+					'taskCount' in item &&
+					'approvedCount' in item &&
+					typeof item.id === 'number' &&
+					typeof item.projectId === 'number' &&
+					typeof item.title === 'string' &&
+					(typeof item.dueDate === 'string' || item.dueDate === null) &&
+					typeof item.taskCount === 'number' &&
+					typeof item.approvedCount === 'number'
+			)
+		);
+	}
+
+	function isAvailableUserList(value: unknown): value is AvailableUser[] {
+		return (
+			Array.isArray(value) &&
+			value.every(
+				(item: unknown) =>
+					typeof item === 'object' &&
+					item !== null &&
+					'id' in item &&
+					'name' in item &&
+					'role' in item &&
+					typeof item.id === 'number' &&
+					typeof item.name === 'string' &&
+					typeof item.role === 'string'
+			)
+		);
 	}
 
 	async function loadBoard(clearError = true) {
@@ -61,8 +126,13 @@
 		try {
 			const taskResponse = await fetch('/api/tasks');
 			const dashboardResponse = await fetch('/api/dashboard');
-			if (!taskResponse.ok || !dashboardResponse.ok) {
-				const failed = !taskResponse.ok ? taskResponse : dashboardResponse;
+			const milestoneResponse = await fetch(`/api/projects/${data.project.id}/milestones`);
+			if (!taskResponse.ok || !dashboardResponse.ok || !milestoneResponse.ok) {
+				const failed = !taskResponse.ok
+					? taskResponse
+					: !dashboardResponse.ok
+						? dashboardResponse
+						: milestoneResponse;
 				const body = await readJson(failed);
 				throw new Error(
 					typeof body.message === 'string' ? body.message : 'Unable to load project board'
@@ -71,7 +141,10 @@
 
 			const taskValue: unknown = await taskResponse.json();
 			const dashboardValue: unknown = await dashboardResponse.json();
+			const milestoneValue: unknown = await milestoneResponse.json();
 			if (!Array.isArray(taskValue)) throw new Error('Unable to read task data');
+			if (!isMilestoneList(milestoneValue)) throw new Error('Unable to read milestone data');
+			milestones = milestoneValue;
 
 			tasks = taskValue.filter(
 				(task: unknown): task is Task =>
@@ -130,13 +203,27 @@
 						'id' in member &&
 						'name' in member &&
 						'role' in member &&
-						member.role === 'Developer' &&
 						typeof member.id === 'number' &&
 						typeof member.name === 'string' &&
+						typeof member.role === 'string' &&
 						'joinedAt' in member &&
 						typeof member.joinedAt === 'string'
 				);
-				if (assigneeId === null) assigneeId = members[0]?.id ?? null;
+
+				const userResponse = await fetch('/api/users');
+				if (!userResponse.ok) {
+					const body = await readJson(userResponse);
+					throw new Error(typeof body.message === 'string' ? body.message : 'Unable to load users');
+				}
+				const userValue: unknown = await userResponse.json();
+				if (!isAvailableUserList(userValue)) throw new Error('Unable to read user data');
+				const memberIds = new Set(members.map((member) => member.id));
+				availableUsers = userValue.filter((user) => !memberIds.has(user.id));
+
+				if (assigneeId === null) {
+					assigneeId = members.find((member) => member.role === 'Developer')?.id ?? null;
+				}
+				if (selectedUserId === null) selectedUserId = availableUsers[0]?.id ?? null;
 			}
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : 'Unable to load project board';
@@ -192,6 +279,66 @@
 		}
 	}
 
+	async function addMember() {
+		memberError = '';
+		if (selectedUserId === null) {
+			memberError = 'Please select a user';
+			return;
+		}
+
+		isAddingMember = true;
+		try {
+			const response = await fetch(`/api/projects/${data.project.id}/members`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ userId: selectedUserId })
+			});
+			if (!response.ok) {
+				const body = await readJson(response);
+				memberError = typeof body.message === 'string' ? body.message : 'Unable to add member';
+				return;
+			}
+
+			selectedUserId = null;
+			await loadBoard(false);
+		} catch {
+			memberError = 'Unable to connect to the server';
+		} finally {
+			isAddingMember = false;
+		}
+	}
+
+	async function addMilestone(event: SubmitEvent) {
+		event.preventDefault();
+		milestoneError = '';
+		isAddingMilestone = true;
+
+		try {
+			const response = await fetch(`/api/projects/${data.project.id}/milestones`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title: milestoneTitle,
+					dueDate: milestoneDueDate || null
+				})
+			});
+			if (!response.ok) {
+				const body = await readJson(response);
+				milestoneError =
+					typeof body.message === 'string' ? body.message : 'Unable to add milestone';
+				return;
+			}
+
+			milestoneTitle = '';
+			milestoneDueDate = '';
+			await loadBoard(false);
+		} catch {
+			milestoneError = 'Unable to connect to the server';
+		} finally {
+			isAddingMilestone = false;
+		}
+	}
+
 	async function createTask(event: SubmitEvent) {
 		event.preventDefault();
 		createError = '';
@@ -205,6 +352,7 @@
 				dueDate: taskDueDate || null
 			};
 			if (assigneeId !== null) body.assigneeId = assigneeId;
+			if (milestoneId !== null) body.milestoneId = milestoneId;
 
 			const response = await fetch(`/api/projects/${data.project.id}/tasks`, {
 				method: 'POST',
@@ -223,6 +371,7 @@
 			taskDescription = '';
 			taskPriority = 'Medium';
 			taskDueDate = '';
+			milestoneId = null;
 			showCreateForm = false;
 			await loadBoard();
 		} catch {
@@ -273,6 +422,94 @@
 		<div class="progress-fill" style={`width: ${progress?.percentComplete ?? 0}%`}></div>
 	</div>
 
+	<div class="project-sections">
+		{#if canManage}
+			<details class="compact-section">
+				<summary>Members</summary>
+				<div class="section-content">
+					{#if memberError}
+						<p class="error" role="alert">{memberError}</p>
+					{/if}
+					{#if members.length === 0}
+						<p class="empty-text">No members</p>
+					{:else}
+						<ul class="member-list">
+							{#each members as member (member.id)}
+								<li>
+									<strong>{member.name}</strong>
+									<span>{member.role}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+
+					<div class="member-form">
+						<label for="member-user">Add member</label>
+						<select id="member-user" bind:value={selectedUserId} disabled={isAddingMember}>
+							<option value={null}>Select a user</option>
+							{#each availableUsers as user (user.id)}
+								<option value={user.id}>{user.name} ({user.role})</option>
+							{/each}
+						</select>
+						<button
+							type="button"
+							class="secondary-button"
+							onclick={addMember}
+							disabled={isAddingMember || selectedUserId === null}
+						>
+							{isAddingMember ? 'Adding...' : 'Add member'}
+						</button>
+					</div>
+				</div>
+			</details>
+		{/if}
+
+		<details class="compact-section">
+			<summary>Milestones</summary>
+			<div class="section-content">
+				{#if milestoneError}
+					<p class="error" role="alert">{milestoneError}</p>
+				{/if}
+				{#if milestones.length === 0}
+					<p class="empty-text">No milestones</p>
+				{:else}
+					<ul class="milestone-list">
+						{#each milestones as milestone (milestone.id)}
+							<li>
+								<div>
+									<strong>{milestone.title}</strong>
+									<span>{milestone.dueDate ?? 'No due date'}</span>
+								</div>
+								<span>{milestone.approvedCount} / {milestone.taskCount} Approved</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+
+				{#if canManage}
+					<form class="milestone-form" onsubmit={addMilestone}>
+						<div class="field">
+							<label for="milestone-title">Title</label>
+							<input id="milestone-title" name="title" bind:value={milestoneTitle} required />
+						</div>
+						<div class="field">
+							<label for="milestone-due-date">Due date</label>
+							<input
+								id="milestone-due-date"
+								name="dueDate"
+								type="date"
+								bind:value={milestoneDueDate}
+							/>
+						</div>
+						<button type="submit" class="secondary-button" disabled={isAddingMilestone}>
+							{isAddingMilestone ? 'Adding...' : 'Add milestone'}
+						</button>
+					</form>
+				{/if}
+			</div>
+		</details>
+	</div>
+
 	{#if canManage && showCreateForm}
 		<section class="create-card" aria-labelledby="create-task-title">
 			<h2 id="create-task-title">New task</h2>
@@ -306,8 +543,17 @@
 						<label for="task-assignee">Assignee</label>
 						<select id="task-assignee" name="assigneeId" bind:value={assigneeId}>
 							<option value={null}>Unassigned</option>
-							{#each members as member (member.id)}
+							{#each members.filter((member) => member.role === 'Developer') as member (member.id)}
 								<option value={member.id}>{member.name}</option>
+							{/each}
+						</select>
+					</div>
+					<div class="field">
+						<label for="task-milestone">Milestone</label>
+						<select id="task-milestone" name="milestoneId" bind:value={milestoneId}>
+							<option value={null}>No milestone</option>
+							{#each milestones as milestone (milestone.id)}
+								<option value={milestone.id}>{milestone.title}</option>
 							{/each}
 						</select>
 					</div>
@@ -468,6 +714,85 @@
 	.create-card {
 		margin-bottom: var(--space-3);
 		padding: var(--space-3);
+	}
+
+	.project-sections {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-2);
+		margin-bottom: var(--space-3);
+	}
+
+	.compact-section {
+		background: var(--color-surface);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+	}
+
+	.compact-section summary {
+		min-height: 44px;
+		padding: var(--space-1) var(--space-2);
+		cursor: pointer;
+		font-weight: 700;
+	}
+
+	.section-content {
+		padding: var(--space-2);
+		border-top: 1px solid var(--color-border);
+	}
+
+	.member-list,
+	.milestone-list {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0 0 var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.member-list li,
+	.milestone-list li {
+		display: flex;
+		min-height: 44px;
+		padding: var(--space-1) 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+		border-bottom: 1px solid var(--color-border);
+	}
+
+	.member-list li:last-child,
+	.milestone-list li:last-child {
+		border-bottom: 0;
+	}
+
+	.member-list li span,
+	.milestone-list li span,
+	.empty-text {
+		color: var(--color-secondary);
+	}
+
+	.milestone-list li div {
+		display: grid;
+		gap: 4px;
+	}
+
+	.member-form,
+	.milestone-form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--space-1);
+		align-items: end;
+	}
+
+	.member-form label,
+	.milestone-form .field {
+		grid-column: 1 / -1;
+	}
+
+	.member-form select,
+	.milestone-form input {
+		grid-column: 1;
 	}
 
 	.form-grid {
@@ -654,6 +979,10 @@
 	@media (max-width: 1000px) {
 		.board {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.project-sections {
+			grid-template-columns: 1fr;
 		}
 	}
 
