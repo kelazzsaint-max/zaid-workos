@@ -7,12 +7,10 @@ import { getProject } from '#lib/server/projects.ts';
 // Detail proyek hanya dimuat jika pengguna berhak mengaksesnya.
 export const load: PageServerLoad = async (event: PageServerLoadEvent) => {
 	const { locals, params } = event;
-	// eslint-disable-next-line @typescript-eslint/only-throw-error -- SvelteKit httpError adalah HttpError yang valid.
-	if (!locals.user) throw error(401, 'Unauthorized');
+	if (!locals.user) return error(401, 'Unauthorized');
 
 	const project = await getProject(getDb(env.DB), locals.user, Number(params.id));
-	// eslint-disable-next-line @typescript-eslint/only-throw-error -- SvelteKit httpError adalah HttpError yang valid.
-	if (!project) throw error(404, 'Project not found');
+	if (!project) return error(404, 'Project not found');
 
 	return { project };
 };

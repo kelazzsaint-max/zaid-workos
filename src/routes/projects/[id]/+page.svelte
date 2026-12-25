@@ -37,6 +37,7 @@
 	let members = $state<Member[]>([]);
 	let progress = $state<DashboardProject | undefined>();
 	let isLoading = $state(true);
+	let hasLoaded = $state(false);
 	let errorMessage = $state('');
 	let showCreateForm = $state(false);
 	let isCreating = $state(false);
@@ -54,7 +55,7 @@
 	}
 
 	async function loadBoard(clearError = true) {
-		isLoading = true;
+		if (!hasLoaded) isLoading = true;
 		if (clearError) errorMessage = '';
 
 		try {
@@ -140,6 +141,7 @@
 		} catch (error) {
 			errorMessage = error instanceof Error ? error.message : 'Unable to load project board';
 		} finally {
+			hasLoaded = true;
 			isLoading = false;
 		}
 	}
