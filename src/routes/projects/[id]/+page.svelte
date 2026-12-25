@@ -348,7 +348,11 @@
 					<div class="task-list">
 						{#each tasks.filter((task) => task.status === status) as task (task.id)}
 							<article class="task-card">
-								<h3>{task.title}</h3>
+								<h3>
+									<a class="task-title-link" href={resolve('/tasks/[id]', { id: String(task.id) })}>
+										{task.title}
+									</a>
+								</h3>
 								<p class="task-meta"><span>Priority</span> {task.priority}</p>
 								<p class="task-meta">
 									<span>Due</span>
@@ -556,6 +560,16 @@
 	.task-card h3 {
 		margin-bottom: var(--space-2);
 		font-size: 16px;
+	}
+
+	.task-title-link {
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.task-title-link:hover {
+		color: var(--color-accent);
+		text-decoration: underline;
 	}
 
 	.task-meta {

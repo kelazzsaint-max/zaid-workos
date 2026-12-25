@@ -141,6 +141,18 @@ describe('daftar dan detail task (database, tantangan A1)', () => {
 	it('task yang tidak ada menghasilkan null', async () => {
 		expect(await getTask(db, admin, 99)).toBeNull();
 	});
+
+	it('detail task membawa nama proyek, klien, dan assignee tanpa membuka task lain', async () => {
+		await db.update(task).set({ assigneeId: 3 }).where(eq(task.id, 1));
+
+		const own = await getTask(db, client1, 1);
+		const other = await getTask(db, client2, 1);
+
+		expect(own?.projectName).toBe('Project 1');
+		expect(own?.clientName).toBe('Client One');
+		expect(own?.assigneeName).toBe('Dev');
+		expect(other).toBeNull();
+	});
 });
 
 describe('log aktivitas proyek (database)', () => {
@@ -201,6 +213,7 @@ describe('riwayat keputusan klien (database)', () => {
 
 		expect(result?.map((h) => h.decision)).toEqual(['Revision', 'Approved']);
 		expect(result?.[0].reason).toBe('Fix the colors');
+		expect(result?.map((h) => h.clientName)).toEqual(['C1', 'C1']);
 	});
 
 	it('Client dari klien lain mendapat null (jadi 404)', async () => {

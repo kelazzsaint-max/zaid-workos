@@ -3,6 +3,7 @@ import type { getDb } from './db/index.ts';
 import {
 	activityLog,
 	approval,
+	client,
 	project,
 	projectMember,
 	task,
@@ -66,7 +67,31 @@ export async function getTask(db: Db, user: AppUser, id: number) {
 	const [t] = await db.select().from(task).where(eq(task.id, id)).limit(1);
 	if (!t || !(await hasAccess(db, user, t.projectId))) return null;
 
-	return t;
+	const [detail] = await db
+		.select({
+			id: task.id,
+			projectId: task.projectId,
+			projectName: project.name,
+			clientId: project.clientId,
+			clientName: client.name,
+			milestoneId: task.milestoneId,
+			title: task.title,
+			description: task.description,
+			status: task.status,
+			priority: task.priority,
+			assigneeId: task.assigneeId,
+			assigneeName: tabelUser.name,
+			dueDate: task.dueDate,
+			version: task.version
+		})
+		.from(task)
+		.innerJoin(project, eq(task.projectId, project.id))
+		.innerJoin(client, eq(project.clientId, client.id))
+		.leftJoin(tabelUser, eq(task.assigneeId, tabelUser.id))
+		.where(eq(task.id, id))
+		.limit(1);
+
+	return detail ?? null;
 }
 
 // Log aktivitas satu proyek, berurutan dari yang paling lama.
@@ -94,5 +119,19 @@ export async function decisionHistory(db: Db, user: AppUser, taskId: number) {
 	const t = await getTask(db, user, taskId);
 	if (!t) return null;
 
-	return db.select().from(approval).where(eq(approval.taskId, taskId)).orderBy(asc(approval.id));
+	return db
+		.select({
+			id: approval.id,
+			taskId: approval.taskId,
+			projectId: approval.projectId,
+			clientUserId: approval.clientUserId,
+			clientName: tabelUser.name,
+			decision: approval.decision,
+			reason: approval.reason,
+			createdAt: approval.createdAt
+		})
+		.from(approval)
+		.innerJoin(tabelUser, eq(approval.clientUserId, tabelUser.id))
+		.where(eq(approval.taskId, taskId))
+		.orderBy(asc(approval.id));
 }
