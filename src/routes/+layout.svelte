@@ -9,10 +9,33 @@
 	let { children, data }: LayoutProps = $props();
 	let isSigningOut = $state(false);
 	let logoutError = $state('');
+	let mobileMenuOpen = $state(false);
+	let headerElement = $state<HTMLElement | null>(null);
 	const isLoginPage = $derived(page.url.pathname === '/login');
+
+	$effect(() => {
+		const currentPath = page.url.pathname;
+		if (currentPath) mobileMenuOpen = false;
+	});
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') mobileMenuOpen = false;
+	}
+
+	function handleWindowClick(event: MouseEvent) {
+		if (
+			mobileMenuOpen &&
+			headerElement &&
+			event.target instanceof Node &&
+			!headerElement.contains(event.target)
+		) {
+			mobileMenuOpen = false;
+		}
+	}
 
 	// Logout membatalkan sesi di server sebelum membuka halaman login.
 	async function logout() {
+		mobileMenuOpen = false;
 		logoutError = '';
 		isSigningOut = true;
 
@@ -40,17 +63,41 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} onclick={handleWindowClick} />
+
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
 <div class="app-shell">
 	{#if !isLoginPage && data.user}
-		<header class="app-header">
+		<header class="app-header" bind:this={headerElement}>
 			<div class="header-inner">
-				<a class="app-name" href={resolve('/projects')}>Khawarizmi WorkOS</a>
+				<a class="app-name" href={resolve('/dashboard')}>Khawarizmi WorkOS</a>
 
-				<div class="account">
+				<nav class="desktop-nav" aria-label="Main navigation">
+					<a
+						href={resolve('/dashboard')}
+						class={page.url.pathname === '/dashboard' ? 'active' : ''}
+						aria-current={page.url.pathname === '/dashboard' ? 'page' : undefined}
+					>
+						Dashboard
+					</a>
+					<a
+						href={resolve('/projects')}
+						class={page.url.pathname === '/projects' || page.url.pathname.startsWith('/projects/')
+							? 'active'
+							: ''}
+						aria-current={page.url.pathname === '/projects' ||
+						page.url.pathname.startsWith('/projects/')
+							? 'page'
+							: undefined}
+					>
+						Projects
+					</a>
+				</nav>
+
+				<div class="desktop-account">
 					<div class="account-text">
 						<span class="account-name">{data.user.name}</span>
 						<span class="account-role">{data.user.role}</span>
@@ -59,7 +106,55 @@
 						{isSigningOut ? 'Signing out...' : 'Logout'}
 					</button>
 				</div>
+
+				<button
+					type="button"
+					class="mobile-menu-button"
+					aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+					aria-expanded={mobileMenuOpen}
+					aria-controls="mobile-navigation"
+					onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M4 7h16M4 12h16M4 17h16" />
+					</svg>
+				</button>
 			</div>
+
+			{#if mobileMenuOpen}
+				<div id="mobile-navigation" class="mobile-menu">
+					<div class="mobile-account">
+						<span class="account-name">{data.user.name}</span>
+						<span class="account-role">{data.user.role}</span>
+					</div>
+					<nav aria-label="Mobile navigation">
+						<a
+							href={resolve('/dashboard')}
+							class={page.url.pathname === '/dashboard' ? 'active' : ''}
+							aria-current={page.url.pathname === '/dashboard' ? 'page' : undefined}
+							onclick={() => (mobileMenuOpen = false)}
+						>
+							Dashboard
+						</a>
+						<a
+							href={resolve('/projects')}
+							class={page.url.pathname === '/projects' || page.url.pathname.startsWith('/projects/')
+								? 'active'
+								: ''}
+							aria-current={page.url.pathname === '/projects' ||
+							page.url.pathname.startsWith('/projects/')
+								? 'page'
+								: undefined}
+							onclick={() => (mobileMenuOpen = false)}
+						>
+							Projects
+						</a>
+					</nav>
+					<button type="button" class="mobile-logout" onclick={logout} disabled={isSigningOut}>
+						{isSigningOut ? 'Signing out...' : 'Logout'}
+					</button>
+				</div>
+			{/if}
 		</header>
 
 		{#if logoutError}
@@ -76,6 +171,7 @@
 	}
 
 	.app-header {
+		position: relative;
 		background: var(--color-surface);
 		border-bottom: 1px solid var(--color-border);
 	}
@@ -87,19 +183,47 @@
 		margin: 0 auto;
 		padding: 0 var(--space-3);
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--space-2);
 	}
 
 	.app-name {
+		min-width: 0;
 		color: var(--color-text);
 		font-size: 18px;
 		font-weight: 700;
 		text-decoration: none;
 	}
 
-	.account {
+	.desktop-nav {
 		display: flex;
+		min-width: 0;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.desktop-nav a {
+		min-height: 44px;
+		padding: 0 var(--space-1);
+		display: inline-flex;
+		align-items: center;
+		color: var(--color-secondary);
+		border-radius: var(--radius);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.desktop-nav a:hover {
+		color: var(--color-text);
+	}
+
+	.desktop-nav a.active {
+		color: var(--color-accent);
+		background: #edf3ff;
+	}
+
+	.desktop-account {
+		display: flex;
+		margin-left: auto;
 		align-items: center;
 		gap: var(--space-2);
 	}
@@ -131,7 +255,19 @@
 
 	.logout-button:hover:not(:disabled) {
 		color: #ffffff;
-		background: var(--color-accent-hover);
+		background: var(--color-error);
+		border-color: var(--color-error);
+	}
+
+	.logout-button:active:not(:disabled) {
+		color: #ffffff;
+		background: var(--color-error);
+		border-color: var(--color-error);
+	}
+
+	.logout-button:focus-visible {
+		outline: 3px solid var(--color-error);
+		outline-offset: 2px;
 	}
 
 	.logout-error {
@@ -144,15 +280,132 @@
 		border-radius: var(--radius);
 	}
 
-	@media (max-width: 480px) {
+	.mobile-menu-button,
+	.mobile-menu {
+		display: none;
+	}
+
+	@media (max-width: 639px) {
 		.header-inner {
-			align-items: flex-start;
-			padding-top: var(--space-1);
-			padding-bottom: var(--space-1);
+			min-height: 64px;
+			padding: 0 var(--space-2);
 		}
 
-		.account-text {
+		.app-name {
+			width: 100%;
+		}
+
+		.desktop-nav,
+		.desktop-account {
 			display: none;
+		}
+
+		.mobile-menu-button {
+			display: grid;
+			flex: 0 0 44px;
+			width: 44px;
+			height: 44px;
+			padding: 10px;
+			color: var(--color-text);
+			background: transparent;
+			border: 1px solid transparent;
+			border-radius: var(--radius);
+			cursor: pointer;
+			place-items: center;
+		}
+
+		.mobile-menu-button svg {
+			width: 24px;
+			height: 24px;
+			fill: none;
+			stroke: currentColor;
+			stroke-linecap: round;
+			stroke-width: 2;
+		}
+
+		.mobile-menu {
+			display: grid;
+			position: absolute;
+			z-index: 30;
+			top: 64px;
+			right: var(--space-1);
+			left: var(--space-1);
+			max-height: calc(100vh - 80px);
+			padding: var(--space-2);
+			overflow-y: auto;
+			gap: var(--space-2);
+			background: var(--color-surface);
+			border: 1px solid var(--color-border);
+			border-radius: var(--radius);
+			box-shadow: 0 8px 24px rgba(23, 25, 28, 0.12);
+			animation: mobile-menu-in 160ms ease-out;
+		}
+
+		.mobile-account {
+			display: grid;
+			gap: 2px;
+			padding-bottom: var(--space-1);
+			border-bottom: 1px solid var(--color-border);
+		}
+
+		.mobile-menu nav {
+			display: grid;
+			gap: 4px;
+		}
+
+		.mobile-menu nav a {
+			min-height: 44px;
+			padding: 0 var(--space-1);
+			display: flex;
+			align-items: center;
+			color: var(--color-secondary);
+			border-radius: var(--radius);
+			font-weight: 600;
+			text-decoration: none;
+		}
+
+		.mobile-menu nav a.active {
+			color: var(--color-accent);
+			background: #edf3ff;
+		}
+
+		.mobile-logout {
+			width: 100%;
+			min-height: 44px;
+			color: var(--color-accent);
+			background: var(--color-surface);
+			border: 1px solid var(--color-accent);
+			border-radius: var(--radius);
+			font-weight: 600;
+		}
+
+		.mobile-logout:hover:not(:disabled),
+		.mobile-logout:active:not(:disabled) {
+			color: #ffffff;
+			background: var(--color-error);
+			border-color: var(--color-error);
+		}
+
+		.mobile-logout:focus-visible {
+			outline: 3px solid var(--color-error);
+			outline-offset: 2px;
+		}
+	}
+
+	@keyframes mobile-menu-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.mobile-menu {
+			animation: none;
 		}
 	}
 </style>

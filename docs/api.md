@@ -63,11 +63,11 @@ Perpindahan lewat `/status`: To Do → In Progress → In Review, dan Revision �
 
 ## Notifikasi dan Dashboard
 
-| Method | Alamat                      | Keterangan                                                           |
-| ------ | --------------------------- | -------------------------------------------------------------------- |
-| GET    | /api/notifications          | Notifikasi milik sendiri, terbaru di atas                            |
-| PATCH  | /api/notifications/:id/read | Tandai sudah dibaca. Milik orang lain: 404                           |
-| GET    | /api/dashboard              | `projects` (progres), `lateTasks`, `activeTasks` sesuai hak pengguna |
+| Method | Alamat                      | Keterangan                                                                                                                                                                                                                      |
+| ------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | /api/notifications          | Notifikasi milik sendiri, terbaru di atas                                                                                                                                                                                       |
+| PATCH  | /api/notifications/:id/read | Tandai sudah dibaca. Milik orang lain: 404                                                                                                                                                                                      |
+| GET    | /api/dashboard              | `projects` (progres), `lateTasks`, `activeTasks` sesuai hak pengguna. `lateTasks` dan `activeTasks` menyertakan `projectName` serta `assigneeName` (`null` bila belum ada). Tanggal hari ini dihitung memakai zona Asia/Jakarta |
 
 ## Contoh
 

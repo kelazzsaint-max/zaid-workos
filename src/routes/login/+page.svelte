@@ -27,7 +27,7 @@
 				return;
 			}
 
-			await goto(resolve('/projects'), { invalidateAll: true });
+			await goto(resolve('/dashboard'), { invalidateAll: true });
 		} catch {
 			errorMessage = 'Unable to connect to the server';
 		} finally {

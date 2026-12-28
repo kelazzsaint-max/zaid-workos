@@ -1,6 +1,6 @@
-import { asc, inArray } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import type { getDb } from './db/index.ts';
-import { project, task } from './db/schema.ts';
+import { project, task, user as tabelUser } from './db/schema.ts';
 import { allowedProjectIds } from './tasks.ts';
 
 type Db = ReturnType<typeof getDb>;
@@ -19,8 +19,10 @@ type TaskSummary = {
 	id: number;
 	title: string;
 	projectId: number;
+	projectName: string;
 	status: string;
 	assigneeId: number | null;
+	assigneeName: string | null;
 	dueDate: string | null;
 };
 
@@ -43,8 +45,19 @@ export async function dashboard(db: Db, user: AppUser, today: string): Promise<D
 		.where(inArray(project.id, ids))
 		.orderBy(asc(project.id));
 	const allTasks = await db
-		.select()
+		.select({
+			id: task.id,
+			projectId: task.projectId,
+			projectName: project.name,
+			title: task.title,
+			status: task.status,
+			assigneeId: task.assigneeId,
+			assigneeName: tabelUser.name,
+			dueDate: task.dueDate
+		})
 		.from(task)
+		.innerJoin(project, eq(task.projectId, project.id))
+		.leftJoin(tabelUser, eq(task.assigneeId, tabelUser.id))
 		.where(inArray(task.projectId, ids))
 		.orderBy(asc(task.id));
 
@@ -66,8 +79,10 @@ export async function dashboard(db: Db, user: AppUser, today: string): Promise<D
 		id: t.id,
 		title: t.title,
 		projectId: t.projectId,
+		projectName: t.projectName,
 		status: t.status,
 		assigneeId: t.assigneeId,
+		assigneeName: t.assigneeName,
 		dueDate: t.dueDate
 	});
 

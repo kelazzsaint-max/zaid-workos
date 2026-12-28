@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from './db/index.ts';
 import { client, project, projectMember, task, user } from './db/schema.ts';
@@ -41,18 +42,55 @@ beforeEach(async () => {
 		{ userId: 3, projectId: 1, joinedAt: '2026-12-01' }
 	]);
 	await db.insert(task).values([
-		{ id: 1, projectId: 1, title: 'T1', status: 'Approved', dueDate: '2026-12-01' },
-		{ id: 2, projectId: 1, title: 'T2', status: 'In Progress', dueDate: '2026-12-10' },
+		{ id: 1, projectId: 1, title: 'T1', status: 'Approved', assigneeId: 3, dueDate: '2026-12-01' },
+		{
+			id: 2,
+			projectId: 1,
+			title: 'T2',
+			status: 'In Progress',
+			assigneeId: 3,
+			dueDate: '2026-12-10'
+		},
 		{ id: 3, projectId: 1, title: 'T3', status: 'To Do', dueDate: '2026-12-20' },
-		{ id: 4, projectId: 1, title: 'T4', status: 'In Review', dueDate: null },
-		{ id: 5, projectId: 1, title: 'T5', status: 'Revision', dueDate: '2026-12-15' },
-		{ id: 6, projectId: 2, title: 'T6', status: 'In Progress', dueDate: '2026-12-01' },
+		{ id: 4, projectId: 1, title: 'T4', status: 'In Review', assigneeId: 3, dueDate: null },
+		{ id: 5, projectId: 1, title: 'T5', status: 'Revision', assigneeId: 3, dueDate: '2026-12-15' },
+		{
+			id: 6,
+			projectId: 2,
+			title: 'T6',
+			status: 'In Progress',
+			assigneeId: 5,
+			dueDate: '2026-12-01'
+		},
 		{ id: 7, projectId: 2, title: 'T7', status: 'To Do', dueDate: '2026-12-05' },
 		{ id: 8, projectId: 1, title: 'T8', status: 'To Do', dueDate: '2026-12-16' }
 	]);
 });
 
 describe('dashboard (database)', () => {
+	it('lateTasks dan activeTasks menyertakan projectName dan assigneeName', async () => {
+		const result = await dashboard(db, admin, TODAY);
+		const late = result.lateTasks.find((task) => task.id === 2);
+		const active = result.activeTasks.find((task) => task.id === 4);
+		const unassigned = result.activeTasks.find((task) => task.id === 2);
+
+		expect(late?.projectName).toBe('Project 1');
+		expect(late?.assigneeName).toBe('Dev');
+		expect(active?.projectName).toBe('Project 1');
+		expect(active?.assigneeName).toBe('Dev');
+		expect(unassigned?.assigneeName).toBe('Dev');
+	});
+
+	it('task tanpa assignee menghasilkan assigneeName null', async () => {
+		await db.update(task).set({ assigneeId: null }).where(eq(task.id, 2));
+
+		const result = await dashboard(db, admin, TODAY);
+		const active = result.activeTasks.find((item) => item.id === 2);
+
+		expect(active?.assigneeName).toBeNull();
+		expect(active?.projectName).toBe('Project 1');
+	});
+
 	it('progres proyek: jumlah task, jumlah Approved, dan persen selesai', async () => {
 		const result = await dashboard(db, client1, TODAY);
 
