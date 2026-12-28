@@ -12,7 +12,7 @@
 		{
 			"binding": "DB",
 			"database_name": "zaid-workos-db",
-			"database_id": "00000000-0000-0000-0000-000000000000",
+			"database_id": "ceb35510-faea-4aaf-81a5-563191c40749",
 			"migrations_dir": "drizzle"
 		}
 	],
