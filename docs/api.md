@@ -26,6 +26,8 @@
 | POST   | /api/auth/logout | -                   | Menghapus sesi                |
 | GET    | /api/auth/me     | -                   | `id`, `name`, `role` pengguna |
 
+Login dibatasi 5 percobaan gagal per 15 menit per email+IP; jika terkunci jawaban 429.
+
 ## Proyek
 
 | Method | Alamat                       | Siapa             | Body / keterangan                                                                                                  |

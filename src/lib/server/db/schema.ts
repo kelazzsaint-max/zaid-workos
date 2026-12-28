@@ -132,3 +132,14 @@ export const session = sqliteTable('session', {
 	createdAt: text('created_at').notNull(),
 	expiresAt: text('expires_at').notNull()
 });
+
+export const loginAttempt = sqliteTable(
+	'login_attempt',
+	{
+		email: text('email').notNull(),
+		ip: text('ip').notNull(),
+		attempts: integer('attempts').notNull().default(0),
+		windowStart: text('window_start').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.email, table.ip] })]
+);
