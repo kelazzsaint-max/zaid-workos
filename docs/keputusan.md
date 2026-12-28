@@ -18,22 +18,15 @@
 ## Keterbatasan yang Diketahui
 
 - Login di staging belum diuji terhadap batas CPU.
-
 - Riwayat aktivitas dan persetujuan hanya dilindungi di tingkat aplikasi. Orang yang punya akses langsung ke database masih bisa mengubahnya.
 - Pembuatan proyek, task, dan milestone tidak sepenuhnya atomik. Kalau pencatatan riwayat gagal, data baru dihapus kembali.
 - Waktu proses hash password di paket gratis Cloudflare belum diukur.
 
 ## Penggunaan AI
 
-Saya memakai Claude (AI dari Anthropic) untuk:
+Saya memakai:
 
-- Menjelaskan konsep, karena sebelumnya saya belum pernah memakai Svelte.
-- Menulis sebagian besar kode, tes, dan draf dokumen.
-- Membantu mencari penyebab error.
+- Claude: menjelaskan konsep, menulis sebagian besar kode, tes, dan draf dokumen pada tahap awal, lalu menyusun prompt dan mereview hasil.
+- GitHub Copilot dan Kilo Code: menulis kode tahap berikutnya berdasarkan prompt.
 
 Yang saya lakukan sendiri: menyalin dan menjalankan kode, menjalankan tes, melaporkan error, menentukan pilihan seperti pnpm dan aturan bahasa, serta commit ke repository.
-
-## Penggunaan AI
-
-- Claude: bimbingan, penyusunan prompt, review.
-- GitHub Copilot dan Kilo Code: menulis sebagian kode.

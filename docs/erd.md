@@ -22,6 +22,7 @@ user ||--o{ activity_log : melakukan
 project ||--o{ activity_log : mencatat
 user ||--o{ notification : menerima
 user ||--o{ session : "punya sesi"
+login_attempt ||--o{ login_attempt : "percobaan login"
 ```
 
 ## Kolom Tiap Tabel
@@ -39,6 +40,7 @@ user ||--o{ session : "punya sesi"
 | activity_log   | id, actor_id, action, entity_type, entity_id, project_id, before, after, created_at                                                                            |
 | notification   | id, user_id, message, is_read, created_at                                                                                                                      |
 | session        | id, user_id, created_at, expires_at                                                                                                                            |
+| login_attempt  | email, ip, attempts, window_start (kunci gabungan email + ip)                                                                                                  |
 
 ## Catatan Desain
 
@@ -47,3 +49,4 @@ user ||--o{ session : "punya sesi"
 - Kolom `version` pada `task` mencegah perubahan yang bentrok saling menimpa.
 - Tabel `session` menyimpan sesi login. Sesi berlaku 7 hari.
 - Password tidak disimpan asli, hanya hasil hash-nya (PBKDF2).
+- Tabel `login_attempt` membatasi percobaan login: maksimal 5 percobaan gagal per 15 menit per email + IP.
