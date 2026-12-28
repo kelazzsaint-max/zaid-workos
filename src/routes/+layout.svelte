@@ -4,6 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { onMount } from 'svelte';
 	import './layout.css';
 
 	let { children, data }: LayoutProps = $props();
@@ -11,11 +12,46 @@
 	let logoutError = $state('');
 	let mobileMenuOpen = $state(false);
 	let headerElement = $state<HTMLElement | null>(null);
+	let unreadCount = $state(0);
 	const isLoginPage = $derived(page.url.pathname === '/login');
 
 	$effect(() => {
 		const currentPath = page.url.pathname;
 		if (currentPath) mobileMenuOpen = false;
+	});
+
+	$effect(() => {
+		const currentPath = page.url.pathname;
+		if (!currentPath) return;
+		if (!isLoginPage && data.user) {
+			void refreshUnreadCount();
+		} else {
+			unreadCount = 0;
+		}
+	});
+
+	async function refreshUnreadCount() {
+		try {
+			const response = await fetch('/api/notifications');
+			if (!response.ok) return;
+			const value: unknown = await response.json();
+			if (Array.isArray(value)) {
+				unreadCount = value.filter(
+					(item: unknown) =>
+						typeof item === 'object' && item !== null && 'isRead' in item && item.isRead === false
+				).length;
+			}
+		} catch {
+			// Kegagalan hitung tidak boleh menutupi header atau halaman.
+		}
+	}
+
+	onMount(() => {
+		const handleUnreadUpdate = () => {
+			void refreshUnreadCount();
+		};
+		window.addEventListener('notifications-updated', handleUnreadUpdate);
+		return () => window.removeEventListener('notifications-updated', handleUnreadUpdate);
 	});
 
 	function handleWindowKeydown(event: KeyboardEvent) {
@@ -95,6 +131,18 @@
 					>
 						Projects
 					</a>
+					<a
+						href={resolve('/notifications')}
+						class={page.url.pathname === '/notifications' ? 'active' : ''}
+						aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}
+					>
+						<span>Notifications</span>
+						{#if unreadCount > 0}
+							<span class="nav-badge" aria-label={`${unreadCount} unread notifications`}>
+								{unreadCount}
+							</span>
+						{/if}
+					</a>
 				</nav>
 
 				<div class="desktop-account">
@@ -118,6 +166,11 @@
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M4 7h16M4 12h16M4 17h16" />
 					</svg>
+					{#if unreadCount > 0}
+						<span class="burger-badge" aria-label={`${unreadCount} unread notifications`}>
+							{unreadCount}
+						</span>
+					{/if}
 				</button>
 			</div>
 
@@ -148,6 +201,19 @@
 							onclick={() => (mobileMenuOpen = false)}
 						>
 							Projects
+						</a>
+						<a
+							href={resolve('/notifications')}
+							class={page.url.pathname === '/notifications' ? 'active' : ''}
+							aria-current={page.url.pathname === '/notifications' ? 'page' : undefined}
+							onclick={() => (mobileMenuOpen = false)}
+						>
+							<span>Notifications</span>
+							{#if unreadCount > 0}
+								<span class="nav-badge" aria-label={`${unreadCount} unread notifications`}>
+									{unreadCount}
+								</span>
+							{/if}
 						</a>
 					</nav>
 					<button type="button" class="mobile-logout" onclick={logout} disabled={isSigningOut}>
@@ -221,6 +287,25 @@
 		background: #edf3ff;
 	}
 
+	.nav-badge,
+	.burger-badge {
+		min-width: 20px;
+		height: 20px;
+		padding: 0 6px;
+		display: inline-grid;
+		align-items: center;
+		justify-content: center;
+		color: #ffffff;
+		background: var(--color-error);
+		border-radius: 10px;
+		font-size: 12px;
+		line-height: 1;
+	}
+
+	.desktop-nav a {
+		gap: 6px;
+	}
+
 	.desktop-account {
 		display: flex;
 		margin-left: auto;
@@ -291,6 +376,33 @@
 			padding: 0 var(--space-2);
 		}
 
+		@media (min-width: 640px) and (max-width: 800px) {
+			.header-inner {
+				padding: 0 var(--space-2);
+				gap: var(--space-1);
+			}
+
+			.app-name {
+				font-size: 16px;
+			}
+
+			.desktop-nav {
+				gap: 2px;
+			}
+
+			.desktop-nav a {
+				padding: 0 6px;
+			}
+
+			.account-text {
+				display: none;
+			}
+
+			.desktop-account {
+				gap: 4px;
+			}
+		}
+
 		.app-name {
 			width: 100%;
 		}
@@ -302,6 +414,7 @@
 
 		.mobile-menu-button {
 			display: grid;
+			position: relative;
 			flex: 0 0 44px;
 			width: 44px;
 			height: 44px;
@@ -312,6 +425,16 @@
 			border-radius: var(--radius);
 			cursor: pointer;
 			place-items: center;
+		}
+
+		.burger-badge {
+			position: absolute;
+			top: 2px;
+			right: 2px;
+			min-width: 18px;
+			height: 18px;
+			padding: 0 5px;
+			border: 2px solid var(--color-surface);
 		}
 
 		.mobile-menu-button svg {
