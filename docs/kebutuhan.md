@@ -16,7 +16,7 @@
 | Setujui atau minta revisi                  | Tidak | Tidak               | Tidak                          | Proyek miliknya |
 | Baca dan tulis komentar                    | Ya    | Proyek yang diikuti | Proyek yang diikuti            | Proyek miliknya |
 | Lihat riwayat aktivitas                    | Semua | Proyek yang diikuti | Tidak                          | Tidak           |
-| Ubah task dan lihat riwayat perubahan task | Ya    | Ya                  | Tidak                          | Tidak           |
+| Ubah task dan lihat riwayat perubahan task | Ya    | Proyek yang diikuti                  | Tidak                          | Tidak           |
 
 ## Alur Status Task
 
