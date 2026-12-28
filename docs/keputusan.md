@@ -17,6 +17,8 @@
 
 ## Keterbatasan yang Diketahui
 
+- Login di staging belum diuji terhadap batas CPU.
+
 - Riwayat aktivitas dan persetujuan hanya dilindungi di tingkat aplikasi. Orang yang punya akses langsung ke database masih bisa mengubahnya.
 - Pembuatan proyek, task, dan milestone tidak sepenuhnya atomik. Kalau pencatatan riwayat gagal, data baru dihapus kembali.
 - Waktu proses hash password di paket gratis Cloudflare belum diukur.
@@ -30,3 +32,8 @@ Saya memakai Claude (AI dari Anthropic) untuk:
 - Membantu mencari penyebab error.
 
 Yang saya lakukan sendiri: menyalin dan menjalankan kode, menjalankan tes, melaporkan error, menentukan pilihan seperti pnpm dan aturan bahasa, serta commit ke repository.
+
+## Penggunaan AI
+
+- Claude: bimbingan, penyusunan prompt, review.
+- GitHub Copilot dan Kilo Code: menulis sebagian kode.
