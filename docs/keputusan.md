@@ -17,10 +17,9 @@
 
 ## Keterbatasan yang Diketahui
 
-- Login di staging belum diuji terhadap batas CPU.
 - Riwayat aktivitas dan persetujuan hanya dilindungi di tingkat aplikasi. Orang yang punya akses langsung ke database masih bisa mengubahnya.
 - Pembuatan proyek, task, dan milestone tidak sepenuhnya atomik. Kalau pencatatan riwayat gagal, data baru dihapus kembali.
-- Waktu proses hash password di paket gratis Cloudflare belum diukur.
+- Waktu proses hash password belum diukur, dan login di staging belum diuji terhadap batas CPU paket gratis Cloudflare.
 
 ## Penggunaan AI
 

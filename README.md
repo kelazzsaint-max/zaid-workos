@@ -1,4 +1,4 @@
-﻿# Khawarizmi WorkOS
+# Khawarizmi WorkOS
 
 Aplikasi web untuk mengelola proyek dan klien di software house. Ada empat role: Admin, PM, Developer, dan Client.
 

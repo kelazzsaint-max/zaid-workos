@@ -22,7 +22,7 @@ user ||--o{ activity_log : melakukan
 project ||--o{ activity_log : mencatat
 user ||--o{ notification : menerima
 user ||--o{ session : "punya sesi"
-login_attempt ||--o{ login_attempt : "percobaan login"
+login_attempt
 ```
 
 ## Kolom Tiap Tabel
