@@ -1,10 +1,10 @@
-﻿import { json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { env } from 'cloudflare:workers';
 import { getDb } from '#lib/server/db/index.ts';
 import { signIn } from '#lib/server/auth.ts';
 import { createSession, SESSION_TTL_MS } from '#lib/server/session.ts';
-import { isLocked, recordFailure, clearAttempts } from '#lib/server/login-rate-limit.ts';
+import { incrementAttempt, clearAttempts } from '#lib/server/login-rate-limit.ts';
 
 // POST /api/auth/login: memeriksa email dan password, membuat sesi, dan menitipkan cookie sesi.
 export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
@@ -18,14 +18,14 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
 	const ip = getClientAddress();
 	const db = getDb(env.DB);
 
-	if (await isLocked(db, email, ip)) {
+	const attempts = await incrementAttempt(env.DB, email, ip);
+	if (attempts > 5) {
 		return json({ message: 'Too many login attempts. Try again later.' }, { status: 429 });
 	}
 
 	const account = await signIn(db, body.email, body.password);
 
 	if (!account) {
-		await recordFailure(env.DB, email, ip);
 		return json({ message: 'Invalid email or password' }, { status: 401 });
 	}
 
