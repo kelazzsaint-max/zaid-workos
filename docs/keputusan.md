@@ -19,7 +19,7 @@
 
 - Riwayat aktivitas dan persetujuan hanya dilindungi di tingkat aplikasi. Orang yang punya akses langsung ke database masih bisa mengubahnya.
 - Pembuatan proyek, task, dan milestone tidak sepenuhnya atomik. Kalau pencatatan riwayat gagal, data baru dihapus kembali.
-- Waktu proses hash password belum diukur, dan login di staging belum diuji terhadap batas CPU paket gratis Cloudflare.
+- Waktu proses hash password belum diukur. Login di staging berjalan normal saat dicoba berulang kali, tetapi belum diuji dengan banyak pengguna.
 
 ## Penggunaan AI
 
