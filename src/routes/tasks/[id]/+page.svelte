@@ -81,7 +81,9 @@
 	let commentBody = $state('');
 	let revisionReason = $state('');
 	let showRevisionForm = $state(false);
-	let isSending = $state(false);
+	let isApproving = $state(false);
+	let isSendingRevision = $state(false);
+	let isCommenting = $state(false);
 	let errorMessage = $state('');
 	let showEditForm = $state(false);
 	let editSending = $state(false);
@@ -267,14 +269,12 @@
 
 	async function refreshTaskData() {
 		try {
-			const [taskResponse, commentsResponse, approvalsResponse, activityResponse] =
-				await Promise.all([
-					fetch(`/api/tasks/${task.id}`),
-					fetch(`/api/tasks/${task.id}/comments`),
-					fetch(`/api/tasks/${task.id}/approvals`),
-					fetch(`/api/tasks/${task.id}/activity`)
-				]);
-
+			const [taskResponse, commentsResponse, approvalsResponse] = await Promise.all([
+				fetch(`/api/tasks/${task.id}`),
+				fetch(`/api/tasks/${task.id}/comments`),
+				fetch(`/api/tasks/${task.id}/approvals`)
+			]);
+			const activityResponse = canManage ? await fetch(`/api/tasks/${task.id}/activity`) : null;
 			if (taskResponse.ok) {
 				const value: unknown = await taskResponse.json();
 				if (isTaskDetail(value)) task = value;
@@ -287,7 +287,7 @@
 				const value: unknown = await approvalsResponse.json();
 				if (isApprovalList(value)) approvals = value;
 			}
-			if (activityResponse.ok) {
+			if (activityResponse?.ok) {
 				const value: unknown = await activityResponse.json();
 				if (isActivityList(value)) activities = value;
 			}
@@ -399,7 +399,7 @@
 			return;
 		}
 
-		isSending = true;
+		isCommenting = true;
 		try {
 			const response = await fetch(`/api/tasks/${task.id}/comments`, {
 				method: 'POST',
@@ -418,7 +418,7 @@
 		} catch {
 			errorMessage = 'Unable to connect to the server';
 		} finally {
-			isSending = false;
+			isCommenting = false;
 		}
 	}
 
@@ -430,7 +430,8 @@
 			return;
 		}
 
-		isSending = true;
+		isApproving = decision === 'Approved';
+		isSendingRevision = decision === 'Revision';
 		try {
 			const response = await fetch(
 				decision === 'Approved'
@@ -463,7 +464,8 @@
 		} catch {
 			errorMessage = 'Unable to connect to the server';
 		} finally {
-			isSending = false;
+			isApproving = false;
+			isSendingRevision = false;
 		}
 	}
 </script>
@@ -531,17 +533,23 @@
 			<div class="decision-actions">
 				<button
 					type="button"
-					class="primary-button"
+					class="primary-button {isApproving ? 'btn-loading' : ''}"
 					onclick={() => makeDecision('Approved')}
-					disabled={isSending}
+					disabled={isApproving}
+					aria-busy={isApproving}
 				>
-					Approve
+					{#if isApproving}
+						<span class="spinner" aria-hidden="true"></span>
+						<span>Approving...</span>
+					{:else}
+						Approve
+					{/if}
 				</button>
 				<button
 					type="button"
 					class="secondary-button"
 					onclick={() => (showRevisionForm = !showRevisionForm)}
-					disabled={isSending}
+					disabled={isApproving || isSendingRevision}
 				>
 					Request revision
 				</button>
@@ -558,8 +566,18 @@
 					<label for="revision-reason">Revision reason</label>
 					<textarea id="revision-reason" name="reason" bind:value={revisionReason} required
 					></textarea>
-					<button type="submit" class="secondary-button" disabled={isSending}>
-						Send revision request
+					<button
+						type="submit"
+						class="secondary-button {isSendingRevision ? 'btn-loading' : ''}"
+						disabled={isSendingRevision}
+						aria-busy={isSendingRevision}
+					>
+						{#if isSendingRevision}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Sending...</span>
+						{:else}
+							Send revision request
+						{/if}
 					</button>
 				</form>
 			{/if}
@@ -634,8 +652,18 @@
 						<button type="button" class="secondary-button" onclick={() => (showEditForm = false)}>
 							Cancel
 						</button>
-						<button type="submit" class="primary-button" disabled={editSending}>
-							{editSending ? 'Saving...' : 'Save changes'}
+						<button
+							type="submit"
+							class="primary-button {editSending ? 'btn-loading' : ''}"
+							disabled={editSending}
+							aria-busy={editSending}
+						>
+							{#if editSending}
+								<span class="spinner" aria-hidden="true"></span>
+								<span>Saving...</span>
+							{:else}
+								Save changes
+							{/if}
 						</button>
 					</div>
 				</form>
@@ -693,8 +721,18 @@
 				></textarea>
 				<div class="comment-actions">
 					<span>{commentBody.length}/2000</span>
-					<button type="submit" class="primary-button" disabled={isSending || !commentBody.trim()}>
-						Post comment
+					<button
+						type="submit"
+						class="primary-button {isCommenting ? 'btn-loading' : ''}"
+						disabled={isCommenting || !commentBody.trim()}
+						aria-busy={isCommenting}
+					>
+						{#if isCommenting}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Posting...</span>
+						{:else}
+							Post comment
+						{/if}
 					</button>
 				</div>
 			</form>

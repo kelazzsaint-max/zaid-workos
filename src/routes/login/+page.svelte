@@ -27,7 +27,7 @@
 				return;
 			}
 
-			await goto(resolve('/dashboard'), { invalidateAll: true });
+			await goto(resolve('/dashboard'), { refreshAll: true });
 		} catch {
 			errorMessage = 'Unable to connect to the server';
 		} finally {
@@ -95,8 +95,18 @@
 				</div>
 			</div>
 
-			<button type="submit" class="submit-button" disabled={isSending}>
-				{isSending ? 'Signing in...' : 'Sign in'}
+			<button
+				type="submit"
+				class="submit-button {isSending ? 'btn-loading' : ''}"
+				disabled={isSending}
+				aria-busy={isSending}
+			>
+				{#if isSending}
+					<span class="spinner" aria-hidden="true"></span>
+					<span>Signing in...</span>
+				{:else}
+					Sign in
+				{/if}
 			</button>
 		</form>
 	</section>

@@ -273,8 +273,18 @@
 					<button type="button" class="secondary-button" onclick={() => (showCreateForm = false)}>
 						Cancel
 					</button>
-					<button type="submit" class="primary-button" disabled={isCreating}>
-						{isCreating ? 'Creating...' : 'Create project'}
+					<button
+						type="submit"
+						class="primary-button {isCreating ? 'btn-loading' : ''}"
+						disabled={isCreating}
+						aria-busy={isCreating}
+					>
+						{#if isCreating}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Creating...</span>
+						{:else}
+							Create project
+						{/if}
 					</button>
 				</div>
 			</form>

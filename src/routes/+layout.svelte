@@ -17,7 +17,7 @@
 
 	$effect(() => {
 		const currentPath = page.url.pathname;
-		if (currentPath) mobileMenuOpen = false;
+		if (currentPath && !isSigningOut) mobileMenuOpen = false;
 	});
 
 	$effect(() => {
@@ -55,11 +55,12 @@
 	});
 
 	function handleWindowKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') mobileMenuOpen = false;
+		if (event.key === 'Escape' && !isSigningOut) mobileMenuOpen = false;
 	}
 
 	function handleWindowClick(event: MouseEvent) {
 		if (
+			!isSigningOut &&
 			mobileMenuOpen &&
 			headerElement &&
 			event.target instanceof Node &&
@@ -71,7 +72,6 @@
 
 	// Logout membatalkan sesi di server sebelum membuka halaman login.
 	async function logout() {
-		mobileMenuOpen = false;
 		logoutError = '';
 		isSigningOut = true;
 
@@ -90,7 +90,7 @@
 				return;
 			}
 
-			await goto(resolve('/login'), { invalidateAll: true });
+			await goto(resolve('/login'), { refreshAll: true });
 		} catch {
 			logoutError = 'Unable to connect to the server';
 		} finally {
@@ -150,8 +150,19 @@
 						<span class="account-name">{data.user.name}</span>
 						<span class="account-role">{data.user.role}</span>
 					</div>
-					<button type="button" class="logout-button" onclick={logout} disabled={isSigningOut}>
-						{isSigningOut ? 'Signing out...' : 'Logout'}
+					<button
+						type="button"
+						class="logout-button {isSigningOut ? 'btn-loading' : ''}"
+						onclick={logout}
+						disabled={isSigningOut}
+						aria-busy={isSigningOut}
+					>
+						{#if isSigningOut}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Signing out...</span>
+						{:else}
+							Logout
+						{/if}
 					</button>
 				</div>
 
@@ -216,8 +227,19 @@
 							{/if}
 						</a>
 					</nav>
-					<button type="button" class="mobile-logout" onclick={logout} disabled={isSigningOut}>
-						{isSigningOut ? 'Signing out...' : 'Logout'}
+					<button
+						type="button"
+						class="mobile-logout {isSigningOut ? 'btn-loading' : ''}"
+						onclick={logout}
+						disabled={isSigningOut}
+						aria-busy={isSigningOut}
+					>
+						{#if isSigningOut}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Signing out...</span>
+						{:else}
+							Logout
+						{/if}
 					</button>
 				</div>
 			{/if}
@@ -328,7 +350,8 @@
 	}
 
 	.logout-button {
-		min-width: 88px;
+		width: 168px;
+		min-width: 168px;
 		min-height: 44px;
 		padding: 0 var(--space-2);
 		color: var(--color-accent);
@@ -336,6 +359,19 @@
 		border: 1px solid var(--color-accent);
 		border-radius: var(--radius);
 		font-weight: 600;
+		justify-content: center;
+		white-space: nowrap;
+	}
+
+	.logout-button:disabled,
+	.mobile-logout:disabled {
+		opacity: 1;
+	}
+
+	.logout-button .spinner,
+	.mobile-logout .spinner {
+		border-color: #ffffff;
+		border-top-color: var(--color-error);
 	}
 
 	.logout-button:hover:not(:disabled) {
@@ -495,11 +531,14 @@
 		.mobile-logout {
 			width: 100%;
 			min-height: 44px;
+			padding: 0 var(--space-2);
 			color: var(--color-accent);
 			background: var(--color-surface);
 			border: 1px solid var(--color-accent);
 			border-radius: var(--radius);
 			font-weight: 600;
+			justify-content: center;
+			white-space: nowrap;
 		}
 
 		.mobile-logout:hover:not(:disabled),

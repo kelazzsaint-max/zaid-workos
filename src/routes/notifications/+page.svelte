@@ -130,11 +130,17 @@
 					{#if !notification.isRead}
 						<button
 							type="button"
-							class="mark-read-button"
+							class="mark-read-button {markingId === notification.id ? 'btn-loading' : ''}"
 							onclick={() => markAsRead(notification.id)}
 							disabled={markingId === notification.id}
+							aria-busy={markingId === notification.id}
 						>
-							{markingId === notification.id ? 'Marking...' : 'Mark as read'}
+							{#if markingId === notification.id}
+								<span class="spinner" aria-hidden="true"></span>
+								<span>Marking...</span>
+							{:else}
+								Mark as read
+							{/if}
 						</button>
 					{/if}
 				</article>

@@ -72,6 +72,7 @@
 	let milestoneDueDate = $state('');
 	let milestoneError = $state('');
 	let isAddingMilestone = $state(false);
+	let movingTaskId = $state<number | null>(null);
 
 	const canManage = $derived(data.user?.role === 'Admin' || data.user?.role === 'PM');
 
@@ -251,6 +252,7 @@
 		const toStatus = nextStatus(task);
 		if (!toStatus) return;
 
+		movingTaskId = task.id;
 		try {
 			const response = await fetch(`/api/tasks/${task.id}/status`, {
 				method: 'PATCH',
@@ -276,6 +278,8 @@
 			await loadBoard(false);
 		} catch {
 			errorMessage = 'Unable to connect to the server';
+		} finally {
+			movingTaskId = null;
 		}
 	}
 
@@ -453,11 +457,17 @@
 						</select>
 						<button
 							type="button"
-							class="secondary-button"
+							class="secondary-button {isAddingMember ? 'btn-loading' : ''}"
 							onclick={addMember}
 							disabled={isAddingMember || selectedUserId === null}
+							aria-busy={isAddingMember}
 						>
-							{isAddingMember ? 'Adding...' : 'Add member'}
+							{#if isAddingMember}
+								<span class="spinner" aria-hidden="true"></span>
+								<span>Adding...</span>
+							{:else}
+								Add member
+							{/if}
 						</button>
 					</div>
 				</div>
@@ -501,8 +511,18 @@
 								bind:value={milestoneDueDate}
 							/>
 						</div>
-						<button type="submit" class="secondary-button" disabled={isAddingMilestone}>
-							{isAddingMilestone ? 'Adding...' : 'Add milestone'}
+						<button
+							type="submit"
+							class="secondary-button {isAddingMilestone ? 'btn-loading' : ''}"
+							disabled={isAddingMilestone}
+							aria-busy={isAddingMilestone}
+						>
+							{#if isAddingMilestone}
+								<span class="spinner" aria-hidden="true"></span>
+								<span>Adding...</span>
+							{:else}
+								Add milestone
+							{/if}
 						</button>
 					</form>
 				{/if}
@@ -562,8 +582,18 @@
 					<button type="button" class="secondary-button" onclick={() => (showCreateForm = false)}>
 						Cancel
 					</button>
-					<button type="submit" class="primary-button" disabled={isCreating}>
-						{isCreating ? 'Creating...' : 'Create task'}
+					<button
+						type="submit"
+						class="primary-button {isCreating ? 'btn-loading' : ''}"
+						disabled={isCreating}
+						aria-busy={isCreating}
+					>
+						{#if isCreating}
+							<span class="spinner" aria-hidden="true"></span>
+							<span>Creating...</span>
+						{:else}
+							Create task
+						{/if}
 					</button>
 				</div>
 			</form>
@@ -611,10 +641,17 @@
 								{#if nextStatus(task)}
 									<button
 										type="button"
-										class="status-button"
+										class="status-button {movingTaskId === task.id ? 'btn-loading' : ''}"
 										onclick={() => changeTaskStatus(task)}
+										disabled={movingTaskId === task.id}
+										aria-busy={movingTaskId === task.id}
 									>
-										Move to {nextStatus(task)}
+										{#if movingTaskId === task.id}
+											<span class="spinner" aria-hidden="true"></span>
+											<span>Moving...</span>
+										{:else}
+											Move to {nextStatus(task)}
+										{/if}
 									</button>
 								{/if}
 							</article>
@@ -875,16 +912,18 @@
 
 	.task-list {
 		display: grid;
-		gap: var(--space-1);
+		gap: var(--space-2);
 	}
 
 	.task-card {
+		min-width: 0;
 		padding: var(--space-2);
 	}
 
 	.task-card h3 {
 		margin-bottom: var(--space-2);
 		font-size: 16px;
+		overflow-wrap: anywhere;
 	}
 
 	.task-title-link {
@@ -910,7 +949,16 @@
 
 	.status-button {
 		width: 100%;
-		margin-top: var(--space-1);
+		margin-top: var(--space-2);
+		font-size: 14px;
+		white-space: nowrap;
+		justify-content: center;
+	}
+
+	.status-button:hover:not(:disabled),
+	.status-button:focus-visible:not(:disabled) {
+		color: #ffffff;
+		background: var(--color-accent);
 	}
 
 	.column-empty,
