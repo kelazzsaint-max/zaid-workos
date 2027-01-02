@@ -535,7 +535,7 @@
 					type="button"
 					class="primary-button {isApproving ? 'btn-loading' : ''}"
 					onclick={() => makeDecision('Approved')}
-					disabled={isApproving}
+					disabled={isApproving || isSendingRevision}
 					aria-busy={isApproving}
 				>
 					{#if isApproving}

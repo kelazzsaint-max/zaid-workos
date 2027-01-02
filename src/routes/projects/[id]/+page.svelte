@@ -72,7 +72,7 @@
 	let milestoneDueDate = $state('');
 	let milestoneError = $state('');
 	let isAddingMilestone = $state(false);
-	let movingTaskId = $state<number | null>(null);
+	let movingTaskIds = $state<number[]>([]);
 
 	const canManage = $derived(data.user?.role === 'Admin' || data.user?.role === 'PM');
 
@@ -252,7 +252,7 @@
 		const toStatus = nextStatus(task);
 		if (!toStatus) return;
 
-		movingTaskId = task.id;
+		movingTaskIds = [...movingTaskIds, task.id];
 		try {
 			const response = await fetch(`/api/tasks/${task.id}/status`, {
 				method: 'PATCH',
@@ -279,7 +279,7 @@
 		} catch {
 			errorMessage = 'Unable to connect to the server';
 		} finally {
-			movingTaskId = null;
+			movingTaskIds = movingTaskIds.filter((id) => id !== task.id);
 		}
 	}
 
@@ -641,12 +641,12 @@
 								{#if nextStatus(task)}
 									<button
 										type="button"
-										class="status-button {movingTaskId === task.id ? 'btn-loading' : ''}"
+										class="status-button {movingTaskIds.includes(task.id) ? 'btn-loading' : ''}"
 										onclick={() => changeTaskStatus(task)}
-										disabled={movingTaskId === task.id}
-										aria-busy={movingTaskId === task.id}
+										disabled={movingTaskIds.includes(task.id)}
+										aria-busy={movingTaskIds.includes(task.id)}
 									>
-										{#if movingTaskId === task.id}
+										{#if movingTaskIds.includes(task.id)}
 											<span class="spinner" aria-hidden="true"></span>
 											<span>Moving...</span>
 										{:else}
