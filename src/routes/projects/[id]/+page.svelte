@@ -667,7 +667,7 @@
 
 <style>
 	.project-page {
-		width: min(1400px, 100%);
+		width: min(1120px, 100%);
 		margin: 0 auto;
 		padding: var(--space-4) var(--space-3);
 	}
@@ -895,14 +895,14 @@
 
 	.board {
 		display: grid;
-		grid-template-columns: repeat(5, minmax(180px, 1fr));
-		gap: var(--space-2);
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 12px;
 		align-items: start;
 	}
 
 	.board-column {
 		min-width: 0;
-		padding: var(--space-2);
+		padding: var(--space-1);
 	}
 
 	.board-column h2 {
@@ -917,7 +917,7 @@
 
 	.task-card {
 		min-width: 0;
-		padding: var(--space-2);
+		padding: var(--space-1);
 	}
 
 	.task-card h3 {
@@ -950,6 +950,7 @@
 	.status-button {
 		width: 100%;
 		margin-top: var(--space-2);
+		padding: 0 var(--space-1);
 		font-size: 14px;
 		white-space: nowrap;
 		justify-content: center;
@@ -1024,12 +1025,20 @@
 		box-shadow: none;
 	}
 
-	@media (max-width: 1000px) {
+	@media (min-width: 640px) and (max-width: 1023px) {
 		.board {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
+	}
 
+	@media (max-width: 1000px) {
 		.project-sections {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 639px) {
+		.board {
 			grid-template-columns: 1fr;
 		}
 	}
